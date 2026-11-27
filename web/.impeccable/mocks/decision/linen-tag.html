@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Linen Room — Rooms board</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font-family:Archivo,system-ui,sans-serif;background:#f4f6f5;color:#1a2433;display:flex}
+.rail{width:232px;background:#1d2f4a;color:#dfe6ef;display:flex;flex-direction:column;position:relative}
+.rail:after{content:"";position:absolute;right:0;top:0;bottom:0;width:10px;background:repeating-linear-gradient(#1d2f4a 0 0) ,linear-gradient(90deg,#1d2f4a 0 3px,#e3a21a 3px 5px,#1d2f4a 5px 7px,#c2412d 7px 9px,#1d2f4a 9px)}
+.brand{padding:22px 22px 18px;font:700 15px Archivo;letter-spacing:.02em;color:#fff}
+.brand small{display:block;font-weight:500;font-size:12px;color:#9fb0c6;margin-top:3px}
+.nav a{display:flex;justify-content:space-between;padding:10px 22px;font-size:14px;color:#c9d4e2;text-decoration:none}
+.nav a.on{background:#f4f6f5;color:#1d2f4a;font-weight:600;margin-right:10px}
+.nav .n{font-size:12px;background:#2c4468;border-radius:10px;padding:1px 8px;color:#fff}
+.nav h6{font:600 11px Archivo;letter-spacing:.08em;text-transform:uppercase;color:#a9b8cc;padding:18px 22px 6px}
+.me{margin-top:auto;padding:16px 22px;border-top:1px solid #2c4468;font-size:13px}
+.me b{display:block;color:#fff}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{height:64px;display:flex;align-items:center;gap:16px;padding:0 28px;border-bottom:1px solid #dfe4e2;background:#fff}
+header h1{font:700 22px Archivo;margin-right:auto}
+.search{width:300px;height:38px;border:1px solid #cfd6d3;border-radius:8px;padding:0 12px;font-size:14px;color:#5b6676;display:flex;align-items:center}
+.btn{height:38px;padding:0 16px;border-radius:8px;font:600 14px Archivo;display:flex;align-items:center;border:1px solid #cfd6d3;background:#fff}
+.btn.p{background:#1d2f4a;color:#fff;border-color:#1d2f4a}
+.sum{display:flex;gap:10px;padding:16px 28px 6px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:8px;background:#fff;border:1px solid #dfe4e2;font-size:13px}
+.chip b{font:700 16px 'Archivo Narrow'}
+.sw{width:12px;height:12px;border-radius:2px}
+.board{padding:8px 28px;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+.floor h2{font:600 13px Archivo;letter-spacing:.06em;text-transform:uppercase;color:#5b6676;margin:6px 0 8px;display:flex;gap:10px}
+.floor h2 span{color:#5b6676;font-weight:500;letter-spacing:0;text-transform:none}
+.row{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+.room{height:104px;background:#fff;border:1px solid #d9dfdc;border-radius:6px;position:relative;padding:12px 12px 10px;display:flex;flex-direction:column}
+.room .no{font:700 26px/1 'Archivo Narrow';letter-spacing:.01em}
+.room .cat{font-size:12px;color:#6b7585;margin-top:3px}
+.room .who{margin-top:auto;font-size:12px;color:#4a5566}
+.tag{position:absolute;top:-1px;right:10px;height:30px;padding:6px 8px 0;font:700 11px Archivo;letter-spacing:.04em;text-transform:uppercase;color:#fff;border-radius:0 0 4px 4px}
+.ready .tag{background:#1f8a5b}.ready{border-left:4px solid #1f8a5b}
+.dirty .tag{background:#c2412d}.dirty{border-left:4px dashed #c2412d}
+.clean .tag{background:#e3a21a;color:#2a1f05}.clean{border-left:4px dotted #e3a21a}
+.insp .tag{background:#6d4fc2}.insp{border-left:4px double #6d4fc2}
+.occ .tag{background:#1d2f4a}.occ{border-left:4px solid #1d2f4a}
+.ooo .tag{background:#59606b}.ooo{background:repeating-linear-gradient(135deg,#fff 0 8px,#eef0f2 8px 10px)}
+.rush{position:absolute;left:12px;bottom:34px;font:700 11px Archivo;color:#d4237a}
+.rush:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#d4237a;margin-right:5px}
+</style></head><body>
+<aside class="rail">
+<div class="brand">Hotel Name<small>Front desk</small></div>
+<nav class="nav">
+<a href="#">Dashboard</a>
+<a class="on" href="#">Rooms <span class="n">48</span></a>
+<a href="#">Bookings</a>
+<a href="#">Guests</a>
+<a href="#">Housekeeping <span class="n">7</span></a>
+<a href="#">Maintenance <span class="n">2</span></a>
+<h6>Setup</h6>
+<a href="#">Floors &amp; categories</a>
+<a href="#">Staff accounts</a>
+<a href="#">Hotel settings</a>
+</nav>
+<div class="me"><b>Maria Santos</b>Front desk · on duty</div>
+</aside>
+<main>
+<header><h1>Rooms</h1><div class="search">Search room, guest or booking…</div><div class="btn">Today, Fri 27 Nov</div><div class="btn p">+ New booking</div></header>
+<div class="sum">
+<div class="chip"><span class="sw" style="background:#1f8a5b"></span><b>14</b> Ready</div>
+<div class="chip"><span class="sw" style="background:#1d2f4a"></span><b>21</b> Occupied</div>
+<div class="chip"><span class="sw" style="background:#c2412d"></span><b>6</b> Dirty</div>
+<div class="chip"><span class="sw" style="background:#e3a21a"></span><b>3</b> Cleaning</div>
+<div class="chip"><span class="sw" style="background:#6d4fc2"></span><b>2</b> Inspection</div>
+<div class="chip"><span class="sw" style="background:#59606b"></span><b>2</b> Out of order</div>
+<div class="chip" style="color:#d4237a;border-color:#f1c2da"><b>3</b> Rush · guest arriving today</div>
+</div>
+<div class="board">
+<section class="floor"><h2>3rd floor <span>16 rooms · 5 need cleaning</span></h2><div class="row">
+<div class="room dirty"><span class="tag">Dirty</span><span class="no">301</span><span class="cat">Deluxe · King</span><span class="rush">Arrives 2:00 PM</span><span class="who">Checked out 11:04 · Maria</span></div>
+<div class="room clean"><span class="tag">Cleaning</span><span class="no">302</span><span class="cat">Deluxe · Twin</span><span class="who">Ana R. · 24 min</span></div>
+<div class="room occ"><span class="tag">Occupied</span><span class="no">303</span><span class="cat">Standard · Queen</span><span class="who">Out Sun 29</span></div>
+<div class="room ready"><span class="tag">Ready</span><span class="no">304</span><span class="cat">Standard · Queen</span><span class="who">Approved 10:12 · Jun</span></div>
+<div class="room insp"><span class="tag">Inspect</span><span class="no">305</span><span class="cat">Suite · King</span><span class="who">Done 11:20 · Liza M.</span></div>
+<div class="room dirty"><span class="tag">Dirty</span><span class="no">306</span><span class="cat">Standard · Twin</span><span class="who">Unassigned · 42 min</span></div>
+<div class="room occ"><span class="tag">Occupied</span><span class="no">307</span><span class="cat">Deluxe · King</span><span class="who">Out today 12:00</span></div>
+<div class="room ooo"><span class="tag">Out of order</span><span class="no">308</span><span class="cat">Standard · Queen</span><span class="who">AC repair · since Wed</span></div>
+</div></section>
+<section class="floor"><h2>2nd floor <span>16 rooms · 3 need cleaning</span></h2><div class="row">
+<div class="room ready"><span class="tag">Ready</span><span class="no">201</span><span class="cat">Standard · Queen</span><span class="who">Approved 09:40 · Jun</span></div>
+<div class="room occ"><span class="tag">Occupied</span><span class="no">202</span><span class="cat">Standard · Twin</span><span class="who">Out Mon 30</span></div>
+<div class="room dirty"><span class="tag">Dirty</span><span class="no">203</span><span class="cat">Deluxe · King</span><span class="rush">Arrives 3:30 PM</span><span class="who">Assigned · Ben T.</span></div>
+<div class="room ready"><span class="tag">Ready</span><span class="no">204</span><span class="cat">Deluxe · Twin</span><span class="who">Approved 10:55 · Jun</span></div>
+<div class="room clean"><span class="tag">Cleaning</span><span class="no">205</span><span class="cat">Standard · Queen</span><span class="who">Ben T. · 11 min</span></div>
+<div class="room occ"><span class="tag">Occupied</span><span class="no">206</span><span class="cat">Suite · King</span><span class="who">Stay-over · DND</span></div>
+<div class="room insp"><span class="tag">Inspect</span><span class="no">207</span><span class="cat">Standard · Queen</span><span class="who">Done 11:31 · Ana R.</span></div>
+<div class="room ready"><span class="tag">Ready</span><span class="no">208</span><span class="cat">Standard · Twin</span><span class="who">Approved 08:15 · Jun</span></div>
+</div></section>
+<section class="floor"><h2>Ground floor <span>16 rooms · 1 needs cleaning</span></h2><div class="row">
+<div class="room occ"><span class="tag">Occupied</span><span class="no">101</span><span class="cat">Standard · Queen</span><span class="who">Out Sat 28</span></div>
+<div class="room ready"><span class="tag">Ready</span><span class="no">102</span><span class="cat">Standard · Queen</span><span class="who">Approved 07:50 · Jun</span></div>
+<div class="room dirty"><span class="tag">Dirty</span><span class="no">103</span><span class="cat">Standard · Twin</span><span class="rush">Arrives 1:00 PM</span><span class="who">Assigned · Liza M.</span></div>
+<div class="room occ"><span class="tag">Occupied</span><span class="no">104</span><span class="cat">Deluxe · King</span><span class="who">Out Tue 1</span></div>
+<div class="room clean"><span class="tag">Cleaning</span><span class="no">105</span><span class="cat">Standard · Queen</span><span class="who">Rosa D. · 37 min</span></div>
+<div class="room ready"><span class="tag">Ready</span><span class="no">106</span><span class="cat">Deluxe · Twin</span><span class="who">Approved 09:05 · Jun</span></div>
+<div class="room occ"><span class="tag">Occupied</span><span class="no">107</span><span class="cat">Standard · Queen</span><span class="who">Out Sun 29</span></div>
+<div class="room ooo"><span class="tag">Out of order</span><span class="no">108</span><span class="cat">Standard · Queen</span><span class="who">Leak · since today</span></div>
+</div></section>
+</div>
+</main>
+</body></html>

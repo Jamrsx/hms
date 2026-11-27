@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Key Rack — Rooms board</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Big+Shoulders+Text:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font-family:'Libre Franklin',system-ui,sans-serif;background:#f2efe9;color:#2b2622}
+.top{height:60px;background:#2b2622;color:#efe7da;display:flex;align-items:center;padding:0 28px;gap:28px}
+.top .brand{font:700 16px 'Libre Franklin';margin-right:12px}
+.top a{color:#cbbfae;font-size:14px;text-decoration:none}
+.top a.on{color:#fff;font-weight:600;border-bottom:2px solid #b08d57;padding-bottom:4px}
+.top .r{margin-left:auto;display:flex;gap:10px;align-items:center}
+.btn{height:36px;padding:0 14px;border-radius:6px;font:600 14px 'Libre Franklin';display:flex;align-items:center;background:#b08d57;color:#1d1813}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px 28px}
+.stat{background:#fff;border:1px solid #e0d8cb;border-radius:8px;padding:14px 16px}
+.stat small{font-size:12px;color:#7a6f62;text-transform:uppercase;letter-spacing:.06em}
+.stat b{display:block;font:800 32px 'Big Shoulders Text';margin-top:4px}
+.stat span{font-size:13px;color:#5d5348}
+.tools{display:flex;gap:10px;padding:0 28px 12px;align-items:center}
+.f{height:34px;padding:0 12px;border:1px solid #d6ccbc;border-radius:6px;background:#fff;font-size:13px;display:flex;align-items:center}
+.f.on{background:#2b2622;color:#fff;border-color:#2b2622}
+.legend{margin-left:auto;display:flex;gap:14px;font-size:12px;color:#5d5348}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.rack{margin:0 28px;background:#3a2f26;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.fl{display:grid;grid-template-columns:90px repeat(8,1fr);gap:8px}
+.fl .lab{color:#d8c7a8;font:700 13px 'Libre Franklin';letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center}
+.cub{height:132px;background:#2a221b;border-radius:4px;box-shadow:inset 0 2px 0 rgba(0,0,0,.35);position:relative;display:flex;flex-direction:column;align-items:center;padding-top:10px}
+.plate{background:#b08d57;color:#2b2015;font:800 20px/1 'Big Shoulders Text';padding:4px 10px;border-radius:3px}
+.hook{width:2px;height:10px;background:#8b7a63;margin-top:6px}
+.fob{width:64px;height:40px;border-radius:8px 8px 20px 20px;display:flex;align-items:center;justify-content:center;font:700 11px 'Libre Franklin';letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.cub small{position:absolute;bottom:8px;font-size:11px;padding:0 6px;color:#bfae93;text-align:center;width:100%}
+.free{background:#2f7d5b}.dirty{background:#b6452c}.clean{background:#c98a1b;color:#24180a}.insp{background:#3d5a99}.ooo{background:#6b625a}
+.empty{width:64px;height:40px;border:2px dashed #5a4a3c;border-radius:8px 8px 20px 20px;display:flex;align-items:center;justify-content:center;font:700 11px 'Libre Franklin';color:#9c8a72;text-transform:uppercase}
+</style></head><body>
+<div class="top"><span class="brand">Hotel Name</span><a href="#">Dashboard</a><a class="on" href="#">Rooms</a><a href="#">Bookings</a><a href="#">Guests</a><a href="#">Housekeeping</a><a href="#">Maintenance</a><a href="#">Setup</a><div class="r"><a href="#">Maria Santos · Front desk</a><span class="btn">+ New booking</span></div></div>
+<div class="strip">
+<div class="stat"><small>Arrivals today</small><b>9</b><span>3 rooms not ready yet</span></div>
+<div class="stat"><small>Departures today</small><b>7</b><span>4 checked out</span></div>
+<div class="stat"><small>Occupancy</small><b>44%</b><span>21 of 48 rooms</span></div>
+<div class="stat"><small>Ready to sell</small><b>14</b><span>2 waiting inspection</span></div>
+</div>
+<div class="tools"><span class="f on">All floors</span><span class="f">3rd</span><span class="f">2nd</span><span class="f">Ground</span><span class="f">Category: All</span>
+<div class="legend"><span><i style="background:#2f7d5b"></i>Key in · ready</span><span><i style="background:#b6452c"></i>Dirty</span><span><i style="background:#c98a1b"></i>Cleaning</span><span><i style="background:#3d5a99"></i>Inspection</span><span><i style="border:2px dashed #9c8a72"></i>Key out · occupied</span></div></div>
+<div class="rack">
+<div class="fl"><span class="lab">3rd</span>
+<div class="cub"><span class="plate">301</span><span class="hook"></span><span class="fob dirty">Dirty</span><small>Arrives 2:00 PM</small></div>
+<div class="cub"><span class="plate">302</span><span class="hook"></span><span class="fob clean">Cleaning</span><small>Ana R. · 24 min</small></div>
+<div class="cub"><span class="plate">303</span><span class="hook"></span><span class="empty">Out</span><small>Out Sun 29</small></div>
+<div class="cub"><span class="plate">304</span><span class="hook"></span><span class="fob free">Ready</span><small>Deluxe · King</small></div>
+<div class="cub"><span class="plate">305</span><span class="hook"></span><span class="fob insp">Inspect</span><small>Done 11:20</small></div>
+<div class="cub"><span class="plate">306</span><span class="hook"></span><span class="fob dirty">Dirty</span><small>Unassigned</small></div>
+<div class="cub"><span class="plate">307</span><span class="hook"></span><span class="empty">Out</span><small>Out today</small></div>
+<div class="cub"><span class="plate">308</span><span class="hook"></span><span class="fob ooo">O.O.O.</span><small>AC repair</small></div>
+</div>
+<div class="fl"><span class="lab">2nd</span>
+<div class="cub"><span class="plate">201</span><span class="hook"></span><span class="fob free">Ready</span><small>Standard · Queen</small></div>
+<div class="cub"><span class="plate">202</span><span class="hook"></span><span class="empty">Out</span><small>Out Mon 30</small></div>
+<div class="cub"><span class="plate">203</span><span class="hook"></span><span class="fob dirty">Dirty</span><small>Arrives 3:30 PM</small></div>
+<div class="cub"><span class="plate">204</span><span class="hook"></span><span class="fob free">Ready</span><small>Deluxe · Twin</small></div>
+<div class="cub"><span class="plate">205</span><span class="hook"></span><span class="fob clean">Cleaning</span><small>Ben T. · 11 min</small></div>
+<div class="cub"><span class="plate">206</span><span class="hook"></span><span class="empty">DND</span><small>Stay-over</small></div>
+<div class="cub"><span class="plate">207</span><span class="hook"></span><span class="fob insp">Inspect</span><small>Done 11:31</small></div>
+<div class="cub"><span class="plate">208</span><span class="hook"></span><span class="fob free">Ready</span><small>Standard · Twin</small></div>
+</div>
+<div class="fl"><span class="lab">Ground</span>
+<div class="cub"><span class="plate">101</span><span class="hook"></span><span class="empty">Out</span><small>Out Sat 28</small></div>
+<div class="cub"><span class="plate">102</span><span class="hook"></span><span class="fob free">Ready</span><small>Standard · Queen</small></div>
+<div class="cub"><span class="plate">103</span><span class="hook"></span><span class="fob dirty">Dirty</span><small>Arrives 1:00 PM</small></div>
+<div class="cub"><span class="plate">104</span><span class="hook"></span><span class="empty">Out</span><small>Out Tue 1</small></div>
+<div class="cub"><span class="plate">105</span><span class="hook"></span><span class="fob clean">Cleaning</span><small>Rosa D. · 37 min</small></div>
+<div class="cub"><span class="plate">106</span><span class="hook"></span><span class="fob free">Ready</span><small>Deluxe · Twin</small></div>
+<div class="cub"><span class="plate">107</span><span class="hook"></span><span class="empty">Out</span><small>Out Sun 29</small></div>
+<div class="cub"><span class="plate">108</span><span class="hook"></span><span class="fob ooo">O.O.O.</span><small>Leak</small></div>
+</div>
+</div>
+</body></html>

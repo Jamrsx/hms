@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Arrivals Board — Today</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font-family:Barlow,system-ui,sans-serif;background:#0f1419;color:#f5f7f8;display:flex}
+.rail{width:220px;background:#161d24;border-right:1px solid #232c36;padding:20px 0}
+.brand{padding:0 20px 20px;font:700 16px Barlow}
+.rail a{display:block;padding:10px 20px;color:#a8b3bf;font-size:14px;text-decoration:none}
+.rail a.on{color:#0f1419;background:#ffd23f;font-weight:700}
+main{flex:1;display:flex;flex-direction:column}
+header{height:64px;display:flex;align-items:center;padding:0 28px;gap:14px;border-bottom:1px solid #232c36}
+header h1{font:700 24px 'Barlow Semi Condensed';letter-spacing:.04em;text-transform:uppercase;margin-right:auto}
+.clock{font:700 24px 'Barlow Semi Condensed';color:#ffd23f;font-variant-numeric:tabular-nums}
+.btn{height:38px;padding:0 16px;border-radius:6px;font:700 14px Barlow;display:flex;align-items:center;background:#ffd23f;color:#0f1419}
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;padding:20px 28px;flex:1;min-height:0}
+.panel{background:#161d24;border:1px solid #232c36;border-radius:8px;overflow:hidden}
+.panel h2{display:flex;justify-content:space-between;padding:14px 18px;font:700 14px Barlow;letter-spacing:.08em;text-transform:uppercase;color:#a8b3bf;border-bottom:1px solid #232c36}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font:600 11px Barlow;letter-spacing:.08em;text-transform:uppercase;color:#93a0ae;text-align:left;padding:10px 18px}
+td{padding:13px 18px;border-top:1px solid #1e262f;font-size:15px}
+td.t{font:700 20px 'Barlow Semi Condensed';color:#ffd23f}
+td.rm{font:700 20px 'Barlow Semi Condensed'}
+.st{display:inline-block;padding:3px 10px;border-radius:4px;font:700 12px Barlow;letter-spacing:.06em;text-transform:uppercase}
+.ok{background:#14341f;color:#2ec27e}.no{background:#3a1416;color:#ff6b6f}.wip{background:#3a3010;color:#ffd23f}.iv{background:#2a2148;color:#b9a6ff}
+tr.lit td{background:#1f2a14}
+tr.lit td:first-child{box-shadow:inset 4px 0 0 #ffd23f}
+.pass{margin:18px;border-radius:10px;background:#f5f7f8;color:#0f1419;display:grid;grid-template-columns:1fr 1fr 1fr;overflow:hidden}
+.seg{padding:14px 16px;border-right:2px dashed #c8d0d6}
+.seg:last-child{border-right:0;background:#ffd23f}
+.seg small{display:block;font:600 11px Barlow;letter-spacing:.08em;text-transform:uppercase;color:#3d4750}
+.seg:last-child small{color:#4a3a00}
+.seg b{display:block;font:700 22px 'Barlow Semi Condensed';margin:2px 0 8px}
+</style></head><body>
+<aside class="rail"><div class="brand">Hotel Name</div><a class="on" href="#">Today</a><a href="#">Rooms</a><a href="#">Bookings</a><a href="#">Guests</a><a href="#">Housekeeping</a><a href="#">Maintenance</a><a href="#">Setup</a></aside>
+<main>
+<header><h1>Today · Fri 27 Nov</h1><span class="clock">11:42</span><span class="btn">+ New booking</span></header>
+<div class="cols">
+<section class="panel"><h2><span>Arrivals</span><span>9 guests · 3 rooms not ready</span></h2>
+<table><tr><th>Time</th><th>Guest</th><th>Room</th><th>Nights</th><th>Room status</th></tr>
+<tr class="lit"><td class="t">13:00</td><td>J. Dela Cruz</td><td class="rm">103</td><td>2</td><td><span class="st no">Dirty · Liza M.</span></td></tr>
+<tr><td class="t">14:00</td><td>K. Tan</td><td class="rm">301</td><td>3</td><td><span class="st no">Dirty · unassigned</span></td></tr>
+<tr><td class="t">14:00</td><td>R. Mendoza</td><td class="rm">204</td><td>1</td><td><span class="st ok">Ready</span></td></tr>
+<tr><td class="t">15:30</td><td>A. Reyes</td><td class="rm">203</td><td>4</td><td><span class="st wip">Assigned · Ben T.</span></td></tr>
+<tr><td class="t">16:00</td><td>M. Garcia</td><td class="rm">305</td><td>2</td><td><span class="st iv">Inspection</span></td></tr>
+<tr><td class="t">17:00</td><td>L. Bautista</td><td class="rm">102</td><td>1</td><td><span class="st ok">Ready</span></td></tr>
+<tr><td class="t">18:30</td><td>S. Lim</td><td class="rm">—</td><td>2</td><td><span class="st wip">Deluxe · pick room</span></td></tr>
+</table></section>
+<section class="panel"><h2><span>Departures</span><span>7 · 4 checked out</span></h2>
+<table><tr><th>Due</th><th>Room</th><th>Guest</th><th>Balance</th></tr>
+<tr><td class="t">12:00</td><td class="rm">307</td><td>P. Ramos</td><td>₱1,250 owed</td></tr>
+<tr><td class="t">12:00</td><td class="rm">104</td><td>E. Cruz</td><td>Paid</td></tr>
+<tr><td class="t">12:00</td><td class="rm">202</td><td>D. Santos</td><td>Paid</td></tr>
+</table>
+<div class="pass"><div class="seg"><small>Guest</small><b>P. Ramos</b><small>Room</small><b>307 · Deluxe</b></div><div class="seg"><small>Stay</small><b>24 → 27 Nov</b><small>Nights</small><b>3 × ₱2,500</b></div><div class="seg"><small>Balance</small><b>₱1,250</b><small>Action</small><b>Check out</b></div></div>
+</section>
+</div>
+</main>
+</body></html>
