@@ -25,6 +25,7 @@ class DeactivateStaffAccount
             ])->save();
 
             DB::table('sessions')->where('user_id', $target->id)->delete();
+            $target->tokens()->delete();
         });
     }
 }

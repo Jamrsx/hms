@@ -10,6 +10,7 @@ use App\Http\Controllers\ProblemReportController;
 use App\Http\Controllers\RoomActionController;
 use App\Http\Controllers\RoomBoardController;
 use App\Http\Controllers\Setup\CategoryController;
+use App\Http\Controllers\Setup\DeviceController;
 use App\Http\Controllers\Setup\FloorController;
 use App\Http\Controllers\Setup\HotelSettingController;
 use App\Http\Controllers\Setup\RoomController;
@@ -39,6 +40,10 @@ Route::middleware(['auth', 'role:front_office'])->prefix('setup')->name('setup.'
     Route::resource('floors', FloorController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('categories', CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('rooms', RoomController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
+    Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');
+    Route::post('devices/{device}/code', [DeviceController::class, 'code'])->name('devices.code');
+    Route::post('devices/{device}/block', [DeviceController::class, 'block'])->name('devices.block');
     Route::get('hotel', [HotelSettingController::class, 'edit'])->name('hotel.edit');
     Route::put('hotel', [HotelSettingController::class, 'update'])->name('hotel.update');
 });

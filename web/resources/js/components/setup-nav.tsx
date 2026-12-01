@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 import { index as categories } from '@/routes/setup/categories';
+import { index as devices } from '@/routes/setup/devices';
 import { index as floors } from '@/routes/setup/floors';
 import { edit as hotel } from '@/routes/setup/hotel';
 import { index as rooms } from '@/routes/setup/rooms';
@@ -9,6 +10,7 @@ const items = [
     { title: 'Rooms', href: rooms() },
     { title: 'Floors', href: floors() },
     { title: 'Categories', href: categories() },
+    { title: 'Devices', href: devices() },
     { title: 'Hotel', href: hotel() },
 ];
 

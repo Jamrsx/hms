@@ -8,6 +8,7 @@ use App\Enums\CleaningTaskStatus;
 use App\Enums\StatusEvent;
 use App\Exceptions\ShiftException;
 use App\Models\CleaningTask;
+use App\Models\Device;
 use App\Models\Shift;
 use App\Models\User;
 use App\Notifications\QueueReturned;
@@ -22,11 +23,11 @@ class ShiftManager
 {
     public function __construct(private RoomWorkflow $workflow, private StatusRecorder $recorder) {}
 
-    public function timeIn(User $worker, User $actor): Shift
+    public function timeIn(User $worker, User $actor, ?Device $device = null): Shift
     {
         $this->authorize($worker, $actor);
 
-        return DB::transaction(function () use ($worker, $actor) {
+        return DB::transaction(function () use ($worker, $actor, $device) {
             // Lock the worker so two concurrent time-ins serialize and only one opens a shift.
             $worker = User::query()->lockForUpdate()->findOrFail($worker->id);
 
@@ -42,6 +43,7 @@ class ShiftManager
                 'user_id' => $worker->id,
                 'timed_in_at' => now(),
                 'timed_in_by' => $actor->id,
+                'timed_in_device_id' => $device?->id,
             ]);
 
             $this->recorder->record(StatusEvent::ShiftIn, $actor, subject: $worker);
@@ -50,11 +52,11 @@ class ShiftManager
         });
     }
 
-    public function timeOut(User $worker, User $actor): Shift
+    public function timeOut(User $worker, User $actor, ?Device $device = null): Shift
     {
         $this->authorize($worker, $actor);
 
-        return $this->end($worker, $actor, required: true);
+        return $this->end($worker, $actor, required: true, device: $device);
     }
 
     /**
@@ -76,11 +78,11 @@ class ShiftManager
         }
     }
 
-    private function end(User $worker, User $actor, bool $required): ?Shift
+    private function end(User $worker, User $actor, bool $required, ?Device $device = null): ?Shift
     {
         $returned = [];
 
-        $shift = DB::transaction(function () use ($worker, $actor, $required, &$returned) {
+        $shift = DB::transaction(function () use ($worker, $actor, $required, $device, &$returned) {
             $worker = User::query()->lockForUpdate()->findOrFail($worker->id);
             $shift = $worker->currentShift()->first();
 
@@ -109,7 +111,11 @@ class ShiftManager
                 $returned[] = $task->room->number;
             }
 
-            $shift->forceFill(['timed_out_at' => now(), 'timed_out_by' => $actor->id])->save();
+            $shift->forceFill([
+                'timed_out_at' => now(),
+                'timed_out_by' => $actor->id,
+                'timed_out_device_id' => $device?->id,
+            ])->save();
             $this->recorder->record(StatusEvent::ShiftOut, $actor, subject: $worker);
 
             return $shift;

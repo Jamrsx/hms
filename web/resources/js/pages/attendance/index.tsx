@@ -28,6 +28,8 @@ type ShiftRow = {
     timed_out_at: string | null;
     timed_in_by_name: string;
     timed_out_by_name: string | null;
+    timed_in_device: string | null;
+    timed_out_device: string | null;
     timed_in_by_other: boolean;
     timed_out_by_other: boolean;
     entered_by_other: boolean;
@@ -159,6 +161,8 @@ export default function AttendanceIndex({
                                     </span>
                                     {shift.timed_in_by_other &&
                                         ` (by ${shift.timed_in_by_name})`}
+                                    {shift.timed_in_device &&
+                                        ` on ${shift.timed_in_device}`}
                                 </td>
                                 <td>
                                     <span className="whitespace-nowrap">
@@ -168,6 +172,8 @@ export default function AttendanceIndex({
                                     </span>
                                     {shift.timed_out_by_other &&
                                         ` (by ${shift.timed_out_by_name})`}
+                                    {shift.timed_out_device &&
+                                        ` on ${shift.timed_out_device}`}
                                 </td>
                                 <td>
                                     {shift.is_long &&

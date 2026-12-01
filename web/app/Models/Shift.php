@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $timed_out_at
  * @property int $timed_in_by
  * @property int|null $timed_out_by
+ * @property int|null $timed_in_device_id
+ * @property int|null $timed_out_device_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -82,5 +84,23 @@ class Shift extends Model
     public function timedOutBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'timed_out_by');
+    }
+
+    /**
+     * The mobile device used to time in; null when entered on the web.
+     *
+     * @return BelongsTo<Device, $this>
+     */
+    public function timedInDevice(): BelongsTo
+    {
+        return $this->belongsTo(Device::class, 'timed_in_device_id');
+    }
+
+    /**
+     * @return BelongsTo<Device, $this>
+     */
+    public function timedOutDevice(): BelongsTo
+    {
+        return $this->belongsTo(Device::class, 'timed_out_device_id');
     }
 }

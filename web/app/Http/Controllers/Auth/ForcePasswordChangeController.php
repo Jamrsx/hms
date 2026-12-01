@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Staff\ChangeTemporaryPassword;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,24 +19,13 @@ class ForcePasswordChangeController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, ChangeTemporaryPassword $change): RedirectResponse
     {
         $validated = $request->validate([
             'password' => ['required', 'string', Password::defaults(), 'confirmed'],
         ]);
 
-        $user = $request->user();
-
-        if (Hash::check($validated['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => __('Choose a password different from your temporary one.'),
-            ]);
-        }
-
-        $user->forceFill([
-            'password' => $validated['password'],
-            'must_change_password' => false,
-        ])->save();
+        $change->handle($request->user(), $validated['password']);
 
         $this->flashSuccess('Password changed.');
 

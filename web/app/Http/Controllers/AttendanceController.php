@@ -29,7 +29,7 @@ class AttendanceController extends Controller
 
         $shifts = Shift::query()
             ->whereHas('user', $scope)
-            ->with(['user:id,name,role', 'timedInBy:id,name', 'timedOutBy:id,name'])
+            ->with(['user:id,name,role', 'timedInBy:id,name', 'timedOutBy:id,name', 'timedInDevice:id,name', 'timedOutDevice:id,name'])
             ->orderByDesc('timed_in_at')->orderByDesc('id')
             ->paginate(50)
             ->through(fn (Shift $shift) => [
@@ -41,6 +41,8 @@ class AttendanceController extends Controller
                 'timed_out_at' => $shift->timed_out_at,
                 'timed_in_by_name' => $shift->timedInBy->name,
                 'timed_out_by_name' => $shift->timedOutBy?->name,
+                'timed_in_device' => $shift->timedInDevice?->name,
+                'timed_out_device' => $shift->timedOutDevice?->name,
                 'timed_in_by_other' => (int) $shift->timed_in_by !== (int) $shift->user_id,
                 'timed_out_by_other' => $shift->timed_out_by !== null && (int) $shift->timed_out_by !== (int) $shift->user_id,
                 'entered_by_other' => (int) $shift->timed_in_by !== (int) $shift->user_id
