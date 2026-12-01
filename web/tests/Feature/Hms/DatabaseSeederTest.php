@@ -34,17 +34,17 @@ class DatabaseSeederTest extends TestCase
             $this->seedAs($environment);
 
             $this->assertSame(0, User::query()->count(), "users seeded in {$environment}");
-            $this->assertSame(0, Room::query()->count(), "demo data seeded in {$environment}");
+            $this->assertSame(0, Room::query()->count(), "rooms seeded in {$environment}");
         }
     }
 
-    public function test_local_gets_one_front_office_account_and_demo_rooms(): void
+    public function test_local_gets_only_the_front_office_account(): void
     {
         $this->seedAs('local');
         $this->seedAs('local');
 
         $this->assertSame(Role::FrontOffice, User::query()->sole()->role);
-        $this->assertGreaterThan(0, Room::query()->count());
+        $this->assertSame(0, Room::query()->count());
     }
 
     public function test_local_with_a_public_address_creates_nothing(): void

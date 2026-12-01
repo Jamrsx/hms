@@ -11,12 +11,12 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the Front Office account and demo rooms, for local use only.
+     * Seed the Front Office account, for local use only.
      */
     public function run(): void
     {
         if (LocalUse::isActive()) {
-            $this->call([FrontOfficeSeeder::class, HmsDemoSeeder::class]);
+            $this->call(FrontOfficeSeeder::class);
         }
     }
 }

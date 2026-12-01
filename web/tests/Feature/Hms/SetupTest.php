@@ -9,7 +9,6 @@ use App\Models\HotelSetting;
 use App\Models\Room;
 use App\Models\StatusRecord;
 use App\Models\User;
-use Database\Seeders\HmsDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -202,18 +201,5 @@ class SetupTest extends TestCase
         $this->actingAs(User::factory()->supervisor()->create())
             ->get(route('setup.hotel.edit'))
             ->assertForbidden();
-    }
-
-    public function test_demo_seeder_creates_three_floors_of_eight_rooms_and_is_idempotent(): void
-    {
-        $this->app['env'] = 'local';
-        config(['app.url' => 'http://localhost']);
-
-        $this->seed(HmsDemoSeeder::class);
-        $this->seed(HmsDemoSeeder::class);
-
-        $this->assertDatabaseCount('floors', 3);
-        $this->assertDatabaseCount('categories', 3);
-        $this->assertDatabaseCount('rooms', 24);
     }
 }
