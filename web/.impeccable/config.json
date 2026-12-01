@@ -1,15 +1,71 @@
 {
-    "detector": {
-        "ignoreRules": [],
-        "ignoreFiles": [],
-        "ignoreValues": [
-            {
-                "rule": "side-tab",
-                "value": "*",
-                "files": [".impeccable/mocks/decision/linen-tag.html"],
-                "createdAt": "2026-11-27T06:37:57.296Z",
-                "reason": "Claude: throwaway decision sketch; per-state edge pattern (solid/dashed/dotted/double) is the colour-independent state signal raised from the exposure-record challenger"
-            }
-        ]
-    }
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/linen-tag.html"
+        ],
+        "createdAt": "2026-11-27T06:37:57.296Z",
+        "reason": "Claude: throwaway decision sketch; per-state edge pattern (solid/dashed/dotted/double) is the colour-independent state signal raised from the exposure-record challenger"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "archivo",
+        "files": [
+          ".impeccable/mocks/decision/linen-tag.html"
+        ],
+        "createdAt": "2026-12-01T07:40:22.196Z",
+        "reason": "Claude: old decision sketch, not app code; its fonts predate DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "archivo narrow",
+        "files": [
+          ".impeccable/mocks/decision/linen-tag.html"
+        ],
+        "createdAt": "2026-12-01T07:40:22.645Z",
+        "reason": "Claude: old decision sketch, not app code; its fonts predate DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "narrow",
+        "files": [
+          ".impeccable/mocks/decision/linen-tag.html"
+        ],
+        "createdAt": "2026-12-01T07:40:23.098Z",
+        "reason": "Claude: old decision sketch, not app code; its fonts predate DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "shoulders text",
+        "files": [
+          ".impeccable/mocks/decision/key-rack.html"
+        ],
+        "createdAt": "2026-12-01T07:40:24.409Z",
+        "reason": "Claude: old decision sketch, not app code; its fonts predate DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "barlow",
+        "files": [
+          ".impeccable/mocks/decision/gate-board.html"
+        ],
+        "createdAt": "2026-12-01T07:40:24.843Z",
+        "reason": "Claude: old decision sketch, not app code; its fonts predate DESIGN.md"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "barlow semi condensed",
+        "files": [
+          ".impeccable/mocks/decision/gate-board.html"
+        ],
+        "createdAt": "2026-12-01T07:40:25.260Z",
+        "reason": "Claude: old decision sketch, not app code; its fonts predate DESIGN.md"
+      }
+    ]
+  }
 }

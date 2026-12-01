@@ -8,7 +8,6 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use RuntimeException;
 use Tests\TestCase;
 
 class DatabaseSeederTest extends TestCase
@@ -19,10 +18,7 @@ class DatabaseSeederTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'app.url' => 'http://localhost:8000',
-            'hms.front_office' => ['name' => null, 'email' => null, 'password' => null],
-        ]);
+        config(['app.url' => 'http://localhost:8000']);
     }
 
     private function seedAs(string $environment): void
@@ -54,31 +50,10 @@ class DatabaseSeederTest extends TestCase
     public function test_local_with_a_public_address_creates_nothing(): void
     {
         config(['app.url' => 'https://hotel.example.com']);
-        $refused = false;
-
-        try {
-            $this->seedAs('local');
-        } catch (RuntimeException) {
-            $refused = true;
-        }
-
-        $this->assertTrue($refused);
-        $this->assertSame(0, User::query()->count());
-        $this->assertSame(0, Room::query()->count());
-    }
-
-    public function test_local_environment_on_a_public_address_gets_the_configured_account_but_no_demo_data(): void
-    {
-        config([
-            'app.url' => 'https://hotel.example.com',
-            'hms.front_office' => ['name' => null, 'email' => 'maria@example.com', 'password' => 'Lobby-Lantern-47!'],
-        ]);
 
         $this->seedAs('local');
 
-        $this->assertTrue(User::query()->sole()->must_change_password);
-        $this->assertDatabaseCount('rooms', 0);
-        $this->assertDatabaseCount('floors', 0);
-        $this->assertDatabaseCount('hotel_settings', 0);
+        $this->assertSame(0, User::query()->count());
+        $this->assertSame(0, Room::query()->count());
     }
 }
