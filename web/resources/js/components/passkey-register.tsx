@@ -1,5 +1,6 @@
 import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,8 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             setShowForm(false);
             onSuccess();
         },
+        onError: (failure) =>
+            toast.error('Passkey not added', { description: failure.message }),
     });
 
     const handleSubmit = async (e: React.FormEvent) => {

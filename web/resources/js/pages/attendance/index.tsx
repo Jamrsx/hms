@@ -36,7 +36,7 @@ type ShiftRow = {
 
 const roleLabels: Record<Role, string> = {
     front_office: 'Front Office',
-    supervisor: 'Supervisor',
+    supervisor: 'Housekeeper Supervisor',
     housekeeper: 'Housekeeper',
 };
 

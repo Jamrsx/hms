@@ -25,16 +25,16 @@ class FloorController extends Controller
 
     public function store(StoreFloorRequest $request): RedirectResponse
     {
-        Floor::create($request->validated());
+        $floor = Floor::create($request->validated());
 
-        return back();
+        return $this->backWithSuccess("Floor {$floor->name} added.");
     }
 
     public function update(UpdateFloorRequest $request, Floor $floor): RedirectResponse
     {
         $floor->update($request->validated());
 
-        return back();
+        return $this->backWithSuccess("Floor {$floor->name} updated.");
     }
 
     public function destroy(Floor $floor): RedirectResponse
@@ -47,6 +47,6 @@ class FloorController extends Controller
 
         $floor->delete();
 
-        return back();
+        return $this->backWithSuccess("Floor {$floor->name} deleted.");
     }
 }

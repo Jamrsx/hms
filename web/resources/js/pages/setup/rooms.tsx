@@ -24,12 +24,12 @@ type RoomRow = {
     id: number;
     number: string;
     floor_id: number;
-    category_id: number;
+    category_id: number | null;
     notes: string | null;
     status: RoomStatus;
     status_label: string;
     floor: string;
-    category: string;
+    category: string | null;
 };
 type Option = { id: number; name: string };
 
@@ -45,7 +45,7 @@ export default function Rooms({
     const [editing, setEditing] = useState<RoomRow | 'new' | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const room = editing && editing !== 'new' ? editing : null;
-    const missingSetup = floors.length === 0 || categories.length === 0;
+    const missingSetup = floors.length === 0;
 
     const remove = (row: RoomRow) => {
         if (!confirm(`Delete room ${row.number}?`)) {
@@ -81,8 +81,7 @@ export default function Rooms({
 
                 {missingSetup && (
                     <p className="mb-4 text-sm text-muted-foreground">
-                        Add at least one floor and one category before adding
-                        rooms.
+                        Add at least one floor before adding rooms here.
                     </p>
                 )}
 
@@ -114,7 +113,7 @@ export default function Rooms({
                                     <RoomPlate number={row.number} />
                                 </td>
                                 <td>{row.floor}</td>
-                                <td>{row.category}</td>
+                                <td>{row.category ?? 'No category'}</td>
                                 <td>
                                     <StatusFob status={row.status} />
                                 </td>
@@ -202,18 +201,15 @@ export default function Rooms({
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="category_id">
-                                        Category
+                                        Category (optional)
                                     </Label>
                                     <select
                                         id="category_id"
                                         name="category_id"
                                         className={fieldClass}
-                                        defaultValue={
-                                            room?.category_id ??
-                                            categories[0]?.id
-                                        }
-                                        required
+                                        defaultValue={room?.category_id ?? ''}
                                     >
+                                        <option value="">No category</option>
                                         {categories.map((c) => (
                                             <option key={c.id} value={c.id}>
                                                 {c.name}

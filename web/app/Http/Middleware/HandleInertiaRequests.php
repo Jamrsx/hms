@@ -61,11 +61,16 @@ class HandleInertiaRequests extends Middleware
                     ])
                     ->values() ?? []),
             ],
-            'duty' => fn () => [
-                'onShift' => $request->user() !== null
-                    && ! $request->user()->isFrontOffice()
-                    && $request->user()->isOnShift(),
-            ],
+            'duty' => function () use ($request) {
+                $user = $request->user();
+                $shift = $user === null || $user->isFrontOffice() ? null : $user->latestShift()->first();
+
+                return [
+                    'onShift' => $shift !== null && $shift->timed_out_at === null,
+                    'timedInAt' => $shift?->timed_in_at->toIso8601String(),
+                    'timedOutAt' => $shift?->timed_out_at?->toIso8601String(),
+                ];
+            },
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -67,6 +67,8 @@ Route::middleware(['auth', 'role:front_office,supervisor'])->get('attendance', [
 
 Route::middleware(['auth', 'role:front_office,supervisor'])->group(function () {
     Route::get('rooms', [RoomBoardController::class, 'index'])->name('rooms.index');
+    Route::post('rooms', [RoomBoardController::class, 'store'])->name('rooms.store');
+    Route::put('rooms/{room}', [RoomBoardController::class, 'update'])->name('rooms.update');
 
     Route::prefix('rooms')->name('rooms.')->controller(RoomActionController::class)->group(function () {
         Route::post('assign', 'assign')->name('assign');

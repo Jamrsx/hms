@@ -1,5 +1,6 @@
-import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { Head, router, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
+import { AddRoomDialog } from '@/components/hms/add-room-dialog';
 import { ASSIGNABLE_STATUSES, KeyRack } from '@/components/hms/key-rack';
 import { AssignDialog, RoomPanel } from '@/components/hms/room-panel';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,6 @@ import { BOARD_PROPS, ROOM_STATUS_META } from '@/lib/hms';
 import { fieldClass } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { index as roomsIndex } from '@/routes/rooms';
-import { index as setupRooms } from '@/routes/setup/rooms';
 import type {
     BoardFloor,
     HousekeeperOption,
@@ -98,7 +98,8 @@ export default function RoomsIndex({
     // The rooms as the supervisor saw them when opening "Assign selected".
     const [assignRooms, setAssignRooms] = useState<RoomCard[]>([]);
     const [panelDialogOpen, setPanelDialogOpen] = useState(false);
-    const dialogOpen = assignOpen || panelDialogOpen;
+    const [addOpen, setAddOpen] = useState(false);
+    const dialogOpen = assignOpen || panelDialogOpen || addOpen;
     const [now, setNow] = useState(() => new Date());
 
     const { stop, start } = usePoll(7000, { only: [...BOARD_PROPS] });
@@ -232,6 +233,14 @@ export default function RoomsIndex({
                             )}
                         </p>
                     </div>
+                    {isFrontOffice && (
+                        <Button
+                            className="h-11 px-4"
+                            onClick={() => setAddOpen(true)}
+                        >
+                            Add room
+                        </Button>
+                    )}
                     {isSupervisor && (
                         <Button
                             variant={selecting ? 'default' : 'outline'}
@@ -405,12 +414,13 @@ export default function RoomsIndex({
                                 {isFrontOffice && (
                                     <>
                                         {' '}
-                                        <Link
-                                            href={setupRooms()}
-                                            className="font-medium underline"
+                                        <button
+                                            type="button"
+                                            className="min-h-11 font-medium underline"
+                                            onClick={() => setAddOpen(true)}
                                         >
-                                            Add floors and rooms in Setup
-                                        </Link>
+                                            Add the first room
+                                        </button>
                                         .
                                     </>
                                 )}
@@ -453,6 +463,14 @@ export default function RoomsIndex({
                 </div>
             )}
 
+            {isFrontOffice && (
+                <AddRoomDialog
+                    open={addOpen}
+                    onOpenChange={setAddOpen}
+                    options={options}
+                />
+            )}
+
             <AssignDialog
                 open={assignOpen}
                 onOpenChange={setAssignOpen}
@@ -468,6 +486,7 @@ export default function RoomsIndex({
                 roomId={panelRoomId}
                 room={selectedRoom}
                 housekeepers={assignableHousekeepers}
+                options={options}
                 now={now}
                 onClose={closeRoom}
                 onDialogChange={setPanelDialogOpen}

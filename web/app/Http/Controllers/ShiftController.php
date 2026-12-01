@@ -11,16 +11,18 @@ class ShiftController extends Controller
 {
     public function timeIn(Request $request, ShiftManager $shifts): RedirectResponse
     {
-        $shifts->timeIn($this->worker($request), $request->user());
+        $worker = $this->worker($request);
+        $shifts->timeIn($worker, $request->user());
 
-        return back();
+        return $this->backWithSuccess("{$worker->name} timed in.");
     }
 
     public function timeOut(Request $request, ShiftManager $shifts): RedirectResponse
     {
-        $shifts->timeOut($this->worker($request), $request->user());
+        $worker = $this->worker($request);
+        $shifts->timeOut($worker, $request->user());
 
-        return back();
+        return $this->backWithSuccess("{$worker->name} timed out.");
     }
 
     private function worker(Request $request): User

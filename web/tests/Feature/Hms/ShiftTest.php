@@ -89,6 +89,24 @@ class ShiftTest extends TestCase
         $this->assertDatabaseHas('status_records', ['event' => StatusEvent::ShiftOut->value, 'subject_user_id' => $sup->id]);
     }
 
+    public function test_supervisor_sees_own_time_in_and_time_out(): void
+    {
+        $this->freezeSecond();
+        $sup = User::factory()->supervisor()->create();
+        $in = now()->toIso8601String();
+
+        $this->actingAs($sup)->post(route('shifts.time-in'), ['user_id' => $sup->id]);
+        $this->get(route('team.index'))->assertInertia(fn ($page) => $page
+            ->where('duty', ['onShift' => true, 'timedInAt' => $in, 'timedOutAt' => null])
+            ->etc());
+
+        $this->travel(8)->hours();
+        $this->post(route('shifts.time-out'), ['user_id' => $sup->id]);
+        $this->get(route('team.index'))->assertInertia(fn ($page) => $page
+            ->where('duty', ['onShift' => false, 'timedInAt' => $in, 'timedOutAt' => now()->toIso8601String()])
+            ->etc());
+    }
+
     public function test_double_time_in_is_rejected(): void
     {
         $sup = User::factory()->supervisor()->create();

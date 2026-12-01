@@ -28,7 +28,7 @@ export const ROOM_STATUS_META: Record<RoomStatus, RoomStatusMeta> = {
 
 export const ROLE_LABELS: Record<Role, string> = {
     front_office: 'Front Office',
-    supervisor: 'Supervisor',
+    supervisor: 'Housekeeper Supervisor',
     housekeeper: 'Housekeeper',
 };
 

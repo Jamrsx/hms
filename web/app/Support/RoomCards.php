@@ -43,7 +43,7 @@ class RoomCards
         return [
             'id' => $room->id,
             'number' => $room->number,
-            'category' => $room->category->name,
+            'category' => $room->category?->name,
             'status' => $room->status->value,
             'isUrgent' => $room->is_urgent,
             'housekeeper' => $room->currentHousekeeper?->name,

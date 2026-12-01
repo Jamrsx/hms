@@ -22,6 +22,20 @@ class Category extends Model
     use HasFactory;
 
     /**
+     * The category with this name in any letter case, created when there is none. Names are not unique, so a
+     * room's `$current` category wins when its name matches.
+     */
+    public static function findOrCreateByName(string $name, ?self $current = null): self
+    {
+        if ($current !== null && mb_strtolower($current->name) === mb_strtolower($name)) {
+            return $current;
+        }
+
+        return self::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first()
+            ?? self::create(['name' => $name]);
+    }
+
+    /**
      * @return HasMany<Room, $this>
      */
     public function rooms(): HasMany

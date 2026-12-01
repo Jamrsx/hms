@@ -25,16 +25,16 @@ class CategoryController extends Controller
 
     public function store(StoreCategoryRequest $request): RedirectResponse
     {
-        Category::create($request->validated());
+        $category = Category::create($request->validated());
 
-        return back();
+        return $this->backWithSuccess("Category {$category->name} added.");
     }
 
     public function update(UpdateCategoryRequest $request, Category $category): RedirectResponse
     {
         $category->update($request->validated());
 
-        return back();
+        return $this->backWithSuccess("Category {$category->name} updated.");
     }
 
     public function destroy(Category $category): RedirectResponse
@@ -47,6 +47,6 @@ class CategoryController extends Controller
 
         $category->delete();
 
-        return back();
+        return $this->backWithSuccess("Category {$category->name} deleted.");
     }
 }

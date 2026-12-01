@@ -113,7 +113,7 @@ export function proofLines(room: RoomCard, now: Date): [ProofLine, ProofLine] {
                 : [stayOver, whoWhen];
         }
         default:
-            return [{ name: room.category }, whoWhen];
+            return [{ name: room.category ?? 'No category' }, whoWhen];
     }
 }
 

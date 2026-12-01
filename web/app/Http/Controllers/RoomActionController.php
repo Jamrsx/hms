@@ -34,7 +34,7 @@ class RoomActionController extends Controller
 
         $this->workflow->markOccupied($room, $request->user());
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} is now Occupied.");
     }
 
     public function checkedOut(Request $request, Room $room): RedirectResponse
@@ -44,7 +44,7 @@ class RoomActionController extends Controller
 
         $this->workflow->checkOut($room, $request->user());
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} checked out. It is now Dirty.");
     }
 
     public function urgent(Request $request, Room $room): RedirectResponse
@@ -59,7 +59,7 @@ class RoomActionController extends Controller
         if (! $request->boolean('urgent')) {
             $this->workflow->clearUrgent($room, $request->user());
 
-            return back();
+            return $this->backWithSuccess("Room {$room->number} is no longer urgent.");
         }
 
         $wasUrgent = $room->is_urgent;
@@ -69,7 +69,7 @@ class RoomActionController extends Controller
             Notification::send($this->urgentRecipients($room), new RoomUrgent($room, $request->user()->name));
         }
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} marked urgent.");
     }
 
     public function setOutOfOrder(Request $request, Room $room): RedirectResponse
@@ -83,7 +83,7 @@ class RoomActionController extends Controller
 
         $this->workflow->setOutOfOrder($room, $request->user(), $validated['note'] ?? null);
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} is now Out of order.");
     }
 
     public function clearOutOfOrder(Request $request, Room $room): RedirectResponse
@@ -97,7 +97,7 @@ class RoomActionController extends Controller
 
         $this->workflow->clearOutOfOrder($room, $request->user(), RoomStatus::from($validated['to']));
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} is back in service as ".RoomStatus::from($validated['to'])->label().'.');
     }
 
     /**
@@ -116,7 +116,7 @@ class RoomActionController extends Controller
             }
         });
 
-        return back();
+        return $this->backWithSuccess(($rooms->count() === 1 ? "Room {$rooms->sole()->number}" : "{$rooms->count()} rooms")." assigned to {$housekeeper->name}.");
     }
 
     public function unassign(Request $request, Room $room): RedirectResponse
@@ -130,7 +130,7 @@ class RoomActionController extends Controller
 
         $this->workflow->unassign($room, $request->user(), $validated['note'] ?? null);
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} unassigned.");
     }
 
     private function expectedStatus(Request $request): string

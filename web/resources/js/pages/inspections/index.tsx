@@ -152,7 +152,7 @@ export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
                                     {room.lastChange &&
                                         ` ${formatAgo(room.lastChange.at, now)}`}
                                     <span className="block text-muted-foreground">
-                                        {room.category}
+                                        {room.category ?? 'No category'}
                                         {room.hasOpenProblem &&
                                             ' · open problem report'}
                                     </span>

@@ -18,6 +18,6 @@ class NotificationController extends Controller
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
-        return back();
+        return $this->backWithSuccess('All notifications marked as read.');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Requests\DutyRouter;
 use App\Actions\Rooms\RoomWorkflow;
+use App\Enums\CleaningTaskType;
 use App\Enums\RoomStatus;
 use App\Http\Controllers\Concerns\EnsuresRoomIsCurrent;
 use App\Http\Requests\Rooms\SendBackRequest;
@@ -35,7 +36,7 @@ class CleaningTaskController extends Controller
 
         $this->workflow->start($task, $request->eta(), $request->user(), $task->housekeeper);
 
-        return back();
+        return $this->backWithSuccess("Cleaning started in room {$task->room->number} for {$task->housekeeper->name}.");
     }
 
     public function eta(StartTaskRequest $request, CleaningTask $task): RedirectResponse
@@ -44,7 +45,7 @@ class CleaningTaskController extends Controller
 
         $this->workflow->updateEta($task, $request->eta(), $request->user(), $task->housekeeper);
 
-        return back();
+        return $this->backWithSuccess("ETA updated for room {$task->room->number}.");
     }
 
     public function finish(Request $request, CleaningTask $task): RedirectResponse
@@ -60,7 +61,7 @@ class CleaningTaskController extends Controller
             new RoomReadyForInspection($task->room, $task->housekeeper->name),
         );
 
-        return back();
+        return $this->backWithSuccess("Cleaning finished in room {$task->room->number}. It is waiting for inspection.");
     }
 
     public function refuse(Request $request, CleaningTask $task): RedirectResponse
@@ -70,7 +71,7 @@ class CleaningTaskController extends Controller
 
         $this->workflow->refuse($task, $request->user(), $task->housekeeper);
 
-        return back();
+        return $this->backWithSuccess("Refused / DND recorded for room {$task->room->number}.");
     }
 
     public function approve(Request $request, CleaningTask $task): RedirectResponse
@@ -80,7 +81,9 @@ class CleaningTaskController extends Controller
 
         $this->workflow->approve($task, $request->user());
 
-        return back();
+        return $this->backWithSuccess($task->type === CleaningTaskType::Checkout
+            ? "Room {$task->room->number} approved. It is now Ready."
+            : "Stay-over clean approved for room {$task->room->number}.");
     }
 
     public function sendBack(SendBackRequest $request, CleaningTask $task): RedirectResponse
@@ -95,7 +98,7 @@ class CleaningTaskController extends Controller
             new RoomSentBack($task->room, $request->user()->name, $request->validated('note')),
         );
 
-        return back();
+        return $this->backWithSuccess("Room {$task->room->number} sent back to {$task->housekeeper->name}.");
     }
 
     private function expectedStatus(Request $request): string

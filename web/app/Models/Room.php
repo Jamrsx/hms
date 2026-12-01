@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $number
  * @property int $floor_id
- * @property int $category_id
+ * @property int|null $category_id
  * @property RoomStatus $status
  * @property int|null $current_housekeeper_id
  * @property Carbon|null $eta_at

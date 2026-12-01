@@ -41,7 +41,7 @@ type Dialogue =
 
 const roleLabels: Record<StaffRow['role'], string> = {
     front_office: 'Front Office',
-    supervisor: 'Supervisor',
+    supervisor: 'Housekeeper Supervisor',
     housekeeper: 'Housekeeper',
 };
 
@@ -428,7 +428,7 @@ export default function StaffIndex({
                                                 className={fieldClass}
                                             >
                                                 <option value="supervisor">
-                                                    Supervisor
+                                                    Housekeeper Supervisor
                                                 </option>
                                                 <option value="front_office">
                                                     Front Office

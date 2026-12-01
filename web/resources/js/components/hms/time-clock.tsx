@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { Clock } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { formatStamp } from '@/lib/hms';
 import { cn } from '@/lib/utils';
 import { timeIn, timeOut } from '@/routes/shifts';
 
@@ -68,6 +69,18 @@ export function TimeClock({ className }: Props) {
                     </span>
                 )}
             </p>
+            {duty.timedInAt && (
+                <dl className="flex flex-wrap gap-2" data-test="shift-times">
+                    <ShiftTime
+                        label={onShift ? 'Time in' : 'Last time in'}
+                        at={duty.timedInAt}
+                        active={onShift}
+                    />
+                    {duty.timedOutAt && (
+                        <ShiftTime label="Last time out" at={duty.timedOutAt} />
+                    )}
+                </dl>
+            )}
             <Button
                 type="button"
                 variant={onShift ? 'outline' : 'default'}
@@ -83,6 +96,33 @@ export function TimeClock({ className }: Props) {
                     {error}
                 </p>
             )}
+        </div>
+    );
+}
+
+/** One large shift time; green while the shift is running. */
+function ShiftTime({
+    label,
+    at,
+    active = false,
+}: {
+    label: string;
+    at: string;
+    active?: boolean;
+}) {
+    return (
+        <div
+            className={cn(
+                'rounded-md px-4 py-2',
+                active
+                    ? 'bg-hms-ready text-white'
+                    : 'bg-hms-walnut text-hms-shell-ink',
+            )}
+        >
+            <dt className="text-sm font-semibold">{label}</dt>
+            <dd className="font-display text-3xl leading-none font-extrabold whitespace-nowrap tabular-nums">
+                {formatStamp(at)}
+            </dd>
         </div>
     );
 }

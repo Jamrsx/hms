@@ -26,6 +26,6 @@ class HotelSettingController extends Controller
     {
         HotelSetting::current()->update($request->validated());
 
-        return back();
+        return $this->backWithSuccess('Hotel details updated.');
     }
 }

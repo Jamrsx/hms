@@ -39,6 +39,8 @@ class ForcePasswordChangeController extends Controller
             'must_change_password' => false,
         ])->save();
 
+        $this->flashSuccess('Password changed.');
+
         return redirect()->route('dashboard');
     }
 }

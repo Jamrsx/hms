@@ -61,17 +61,29 @@ class DashboardController extends Controller
                     'photoCount' => $report->photos_count,
                 ])
                 ->all(),
-            'housekeepersOnShift' => fn () => Shift::query()->open()
-                ->whereHas('user', fn (Builder $query) => $query->where('role', Role::Housekeeper))
-                ->count(),
-            'supervisorsOnDuty' => fn () => Shift::query()->open()
-                ->whereHas('user', fn (Builder $query) => $query->where('role', Role::Supervisor))
-                ->with('user:id,name')
-                ->oldest('timed_in_at')
-                ->get()
-                ->map(fn (Shift $shift) => ['name' => $shift->user->name, 'since' => $shift->timed_in_at->toIso8601String()])
-                ->all(),
+            'housekeepersOnShift' => fn () => $this->timedIn(Role::Housekeeper),
+            'supervisorsOnDuty' => fn () => $this->timedIn(Role::Supervisor),
         ]);
+    }
+
+    /**
+     * Who in the role is timed in now, earliest first.
+     *
+     * @return array<int, array{id: int, name: string, since: string}>
+     */
+    private function timedIn(Role $role): array
+    {
+        return Shift::query()->open()
+            ->whereHas('user', fn (Builder $query) => $query->where('role', $role))
+            ->with('user:id,name')
+            ->oldest('timed_in_at')
+            ->get()
+            ->map(fn (Shift $shift) => [
+                'id' => $shift->id,
+                'name' => $shift->user->name,
+                'since' => $shift->timed_in_at->toIso8601String(),
+            ])
+            ->all();
     }
 
     /**

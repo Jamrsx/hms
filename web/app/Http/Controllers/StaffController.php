@@ -15,6 +15,7 @@ use App\Support\HousekeeperHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -64,14 +65,14 @@ class StaffController extends Controller
             'role' => Role::tryFrom((string) $request->input('role')) ?? Role::Housekeeper,
         ]);
 
-        return back();
+        return $this->backWithSuccess("Account created for {$request->string('name')}.");
     }
 
     public function update(UpdateStaffRequest $request, User $user): RedirectResponse
     {
         $user->update($request->validated());
 
-        return back();
+        return $this->backWithSuccess("Account updated for {$user->name}.");
     }
 
     public function deactivate(Request $request, User $user, DeactivateStaffAccount $deactivate): RedirectResponse
@@ -80,7 +81,7 @@ class StaffController extends Controller
 
         $deactivate->handle($request->user(), $user);
 
-        return back();
+        return $this->backWithSuccess("Account deactivated for {$user->name}.");
     }
 
     public function reactivate(User $user): RedirectResponse
@@ -89,23 +90,24 @@ class StaffController extends Controller
 
         $user->forceFill(['is_active' => true, 'deactivated_at' => null])->save();
 
-        return back();
+        return $this->backWithSuccess("Account reactivated for {$user->name}.");
     }
 
     public function resetPassword(ResetStaffPasswordRequest $request, User $user, ResetStaffPassword $reset): RedirectResponse
     {
         $reset->handle($request->user(), $user, $request->validated('password'));
 
-        return back();
+        return $this->backWithSuccess("Password reset for {$user->name}.");
     }
 
     public function move(MoveHousekeepersRequest $request): RedirectResponse
     {
-        User::query()
+        $supervisor = User::query()->findOrFail($request->integer('supervisor_id'));
+        $moved = User::query()
             ->where('role', Role::Housekeeper)
             ->whereIn('id', $request->validated('housekeeper_ids'))
-            ->update(['supervisor_id' => $request->validated('supervisor_id')]);
+            ->update(['supervisor_id' => $supervisor->id]);
 
-        return back();
+        return $this->backWithSuccess($moved.' '.Str::plural('housekeeper', $moved)." moved to {$supervisor->name}.");
     }
 }

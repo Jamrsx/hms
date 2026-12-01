@@ -33,7 +33,7 @@ class RoomController extends Controller
                     'status' => $room->status->value,
                     'status_label' => $room->status->label(),
                     'floor' => $room->floor->name,
-                    'category' => $room->category->name,
+                    'category' => $room->category?->name,
                 ]),
             'floors' => Floor::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
@@ -42,16 +42,16 @@ class RoomController extends Controller
 
     public function store(StoreRoomRequest $request): RedirectResponse
     {
-        Room::create($request->validated());
+        $room = Room::create($request->validated());
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} added.");
     }
 
     public function update(UpdateRoomRequest $request, Room $room): RedirectResponse
     {
         $room->update($request->validated());
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} updated.");
     }
 
     public function destroy(Room $room): RedirectResponse
@@ -66,6 +66,6 @@ class RoomController extends Controller
 
         $room->delete();
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} deleted.");
     }
 }

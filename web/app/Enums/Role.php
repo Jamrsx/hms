@@ -12,7 +12,7 @@ enum Role: string
     {
         return match ($this) {
             self::FrontOffice => 'Front Office',
-            self::Supervisor => 'Supervisor',
+            self::Supervisor => 'Housekeeper Supervisor',
             self::Housekeeper => 'Housekeeper',
         };
     }

@@ -8,6 +8,8 @@ use App\Enums\CleaningTaskType;
 use App\Enums\ProblemReportStatus;
 use App\Enums\RoomStatus;
 use App\Enums\StaffRequestStatus;
+use App\Http\Requests\Rooms\AddRoomRequest;
+use App\Http\Requests\Rooms\EditRoomRequest;
 use App\Models\Category;
 use App\Models\CleaningTask;
 use App\Models\Floor;
@@ -20,7 +22,9 @@ use App\Models\User;
 use App\Support\RoomCards;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -68,6 +72,39 @@ class RoomBoardController extends Controller
                 ? $this->detail($filters['room'], $user)
                 : null),
         ]);
+    }
+
+    /**
+     * Add a room without leaving the board, along with its floor and category when those are new.
+     */
+    public function store(AddRoomRequest $request): RedirectResponse
+    {
+        $category = $request->validated('category');
+
+        $room = DB::transaction(fn () => Room::create([
+            'number' => $request->validated('number'),
+            'floor_id' => Floor::findOrCreateByName($request->validated('floor'))->id,
+            'category_id' => $category === null ? null : Category::findOrCreateByName($category)->id,
+        ]));
+
+        return $this->backWithSuccess("Room {$room->number} added.");
+    }
+
+    /**
+     * Edit a room's details from its panel. Its status is left alone.
+     */
+    public function update(EditRoomRequest $request, Room $room): RedirectResponse
+    {
+        $category = $request->validated('category');
+
+        DB::transaction(fn () => $room->update([
+            'number' => $request->validated('number'),
+            'floor_id' => Floor::findOrCreateByName($request->validated('floor'), $room->floor)->id,
+            'category_id' => $category === null ? null : Category::findOrCreateByName($category, $room->category)->id,
+            'notes' => $request->validated('notes'),
+        ]));
+
+        return $this->backWithSuccess("Room {$room->number} updated.");
     }
 
     /**
@@ -162,6 +199,7 @@ class RoomBoardController extends Controller
 
         return RoomCards::fromRoom($room) + [
             'floor' => $room->floor->name,
+            'notes' => $user->can('manageSetup', Room::class) ? $room->notes : null,
             'openTask' => $task ? [
                 'id' => $task->id,
                 'type' => $task->type->value,
@@ -227,6 +265,7 @@ class RoomBoardController extends Controller
         };
 
         return [
+            'edit' => $user->can('manageSetup', Room::class),
             'occupy' => $status === RoomStatus::Ready && $user->can('markOccupied', Room::class),
             'checkOut' => $status === RoomStatus::Occupied && $user->can('checkOut', Room::class),
             'urgent' => in_array($status, [RoomStatus::Dirty, RoomStatus::Assigned, RoomStatus::Cleaning], true)

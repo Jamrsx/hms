@@ -22,7 +22,7 @@ export type RoomStatusMeta = {
 export type RoomCard = {
     id: number;
     number: string;
-    category: string;
+    category: string | null;
     status: RoomStatus;
     isUrgent: boolean;
     housekeeper: string | null;
@@ -80,6 +80,7 @@ export type RoomRecord = {
 };
 
 export type RoomAbilities = {
+    edit: boolean;
     occupy: boolean;
     checkOut: boolean;
     urgent: boolean;
@@ -95,6 +96,8 @@ export type RoomAbilities = {
 
 export type RoomDetail = RoomCard & {
     floor: string;
+    /** Front Office only; null for everyone else. */
+    notes: string | null;
     openTask: OpenTask | null;
     openProblems: RoomProblem[];
     openRequests: RoomRequest[];

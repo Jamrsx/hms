@@ -120,7 +120,7 @@ class ProblemReportController extends Controller
 
         Notification::send($recipients, new ProblemReported($report, $room));
 
-        return back();
+        return $this->backWithSuccess("Problem reported for room {$room->number}.");
     }
 
     public function resolve(Request $request, ProblemReport $report, ResolveProblemReport $resolve): RedirectResponse
@@ -130,7 +130,7 @@ class ProblemReportController extends Controller
 
         $resolve->handle($report, $request->user(), $validated['note'] ?? null);
 
-        return back();
+        return $this->backWithSuccess("Problem in room {$report->room->number} resolved.");
     }
 
     public function outOfOrder(Request $request, ProblemReport $report, RoomWorkflow $workflow): RedirectResponse
@@ -142,7 +142,7 @@ class ProblemReportController extends Controller
 
         $workflow->setOutOfOrder($room, $request->user(), "Problem report #{$report->id}");
 
-        return back();
+        return $this->backWithSuccess("Room {$room->number} is now Out of order.");
     }
 
     /**

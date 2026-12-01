@@ -22,7 +22,7 @@ class UpdateRoomRequest extends FormRequest
         return [
             'number' => ['required', 'string', 'max:20', Rule::unique('rooms', 'number')->ignore($this->route('room'))],
             'floor_id' => ['required', 'integer', Rule::exists('floors', 'id')],
-            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')],
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

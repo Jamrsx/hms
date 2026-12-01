@@ -3,6 +3,8 @@ import { ImageOff, TriangleAlert } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
+import type { RoomOptions, RoomValues } from '@/components/hms/room-fields';
+import { RoomFields } from '@/components/hms/room-fields';
 import { StatusFob } from '@/components/hms/status-fob';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,7 +35,14 @@ import {
 import { fieldClass, fileFieldClass } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { store as storeProblem } from '@/routes/problems';
-import { assign, checkedOut, occupied, unassign, urgent } from '@/routes/rooms';
+import {
+    assign,
+    checkedOut,
+    occupied,
+    unassign,
+    update as updateRoom,
+    urgent,
+} from '@/routes/rooms';
 import {
     clear as clearOutOfOrder,
     set as setOutOfOrder,
@@ -55,7 +64,11 @@ import type {
 
 type Errors = Record<string, string | undefined>;
 
+/** The board plus its filters, which list floors and categories made with a room. */
+export const ROOM_EDIT_PROPS = [...BOARD_PROPS, 'options'] as const;
+
 type PostOptions = {
+    method?: 'post' | 'put';
     onSuccess?: () => void;
     onError?: (errors: Errors) => void;
     forceFormData?: boolean;
@@ -71,10 +84,16 @@ type PostOptions = {
 export function postAction(
     url: string,
     data: Record<string, unknown>,
-    { onSuccess, onError, forceFormData, reload }: PostOptions = {},
+    {
+        method = 'post',
+        onSuccess,
+        onError,
+        forceFormData,
+        reload,
+    }: PostOptions = {},
     setProcessing?: (value: boolean) => void,
 ) {
-    router.post(url, data as never, {
+    router[method](url, data as never, {
         only: [...(reload ?? BOARD_PROPS)],
         preserveScroll: true,
         preserveState: true,
@@ -709,10 +728,131 @@ function ProblemDialog({
 }
 
 /* ------------------------------------------------------------------------ */
+/* Edit details (Front Office)                                              */
+/* ------------------------------------------------------------------------ */
+
+function EditRoomDialog({
+    open,
+    onOpenChange,
+    room,
+    options,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    room: RoomDetail;
+    options: RoomOptions;
+}) {
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                {/* Mounted on each opening, so it always starts from the room. */}
+                <EditRoomForm
+                    room={room}
+                    options={options}
+                    onClose={() => onOpenChange(false)}
+                />
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function EditRoomForm({
+    room,
+    options,
+    onClose,
+}: {
+    room: RoomDetail;
+    options: RoomOptions;
+    onClose: () => void;
+}) {
+    const [values, setValues] = useState<RoomValues>({
+        floor: room.floor,
+        number: room.number,
+        category: room.category ?? '',
+    });
+    const [notes, setNotes] = useState(room.notes ?? '');
+    const [errors, setErrors] = useState<Errors>({});
+    const [processing, setProcessing] = useState(false);
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+
+        if (processing) {
+            return;
+        }
+
+        setErrors({});
+        postAction(
+            updateRoom.url(room.id),
+            { ...values, notes },
+            {
+                method: 'put',
+                reload: ROOM_EDIT_PROPS,
+                onSuccess: onClose,
+                onError: setErrors,
+            },
+            setProcessing,
+        );
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-4">
+            <DialogHeader>
+                <DialogTitle>Edit room {room.number}</DialogTitle>
+                <DialogDescription>
+                    Pick a floor and category, or type new ones.
+                </DialogDescription>
+            </DialogHeader>
+            <RoomFields
+                values={values}
+                onChange={(update) =>
+                    setValues((current) => ({ ...current, ...update }))
+                }
+                errors={errors}
+                options={options}
+                readOnly={processing}
+            />
+            <div className="grid gap-2">
+                <Label htmlFor="edit-room-notes">Notes (optional)</Label>
+                <textarea
+                    id="edit-room-notes"
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    maxLength={1000}
+                    rows={2}
+                    readOnly={processing}
+                    aria-invalid={errors.notes ? true : undefined}
+                    className={fieldClass}
+                />
+                <InputError message={errors.notes} />
+            </div>
+            <DialogFooter>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className={actionClass}
+                    onClick={onClose}
+                >
+                    Cancel
+                </Button>
+                <Button
+                    type="submit"
+                    className={actionClass}
+                    disabled={processing}
+                >
+                    Save changes
+                </Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
+/* ------------------------------------------------------------------------ */
 /* The panel                                                                */
 /* ------------------------------------------------------------------------ */
 
 type DialogName =
+    | 'edit'
     | 'assign'
     | 'outOfOrder'
     | 'sendBack'
@@ -725,6 +865,7 @@ type Props = {
     roomId: number | null;
     room: RoomDetail | null | undefined;
     housekeepers: HousekeeperOption[];
+    options: RoomOptions;
     now: Date;
     onClose: () => void;
     /** Whether a dialog is open in the panel; the board stops polling meanwhile. */
@@ -761,6 +902,7 @@ export function RoomPanel({
     roomId,
     room,
     housekeepers,
+    options,
     now,
     onClose,
     onDialogChange,
@@ -855,8 +997,18 @@ export function RoomPanel({
                                 Room {detail.number}
                             </SheetTitle>
                             <SheetDescription>
-                                {detail.category} · {detail.floor}
+                                {detail.category ?? 'No category'} ·{' '}
+                                {detail.floor}
                             </SheetDescription>
+                            {detail.can.edit && (
+                                <Button
+                                    variant="outline"
+                                    className={cn(actionClass, 'self-start')}
+                                    onClick={() => openDialog('edit')}
+                                >
+                                    Edit details
+                                </Button>
+                            )}
                         </SheetHeader>
 
                         {errors.room && (
@@ -898,6 +1050,13 @@ export function RoomPanel({
                             {task?.sendBackNote && (
                                 <Fact label="Sent back">
                                     {task.sendBackNote}
+                                </Fact>
+                            )}
+                            {detail.notes && (
+                                <Fact label="Notes">
+                                    <span className="break-words whitespace-pre-wrap">
+                                        {detail.notes}
+                                    </span>
                                 </Fact>
                             )}
                             {detail.lastChange && (
@@ -1117,6 +1276,14 @@ export function RoomPanel({
 
                         {seen && (
                             <>
+                                {seen.can.edit && (
+                                    <EditRoomDialog
+                                        open={dialog === 'edit'}
+                                        onOpenChange={closeDialog}
+                                        room={seen}
+                                        options={options}
+                                    />
+                                )}
                                 <AssignDialog
                                     open={dialog === 'assign'}
                                     onOpenChange={closeDialog}

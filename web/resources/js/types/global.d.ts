@@ -17,7 +17,12 @@ declare module '@inertiajs/core' {
                 unread: number;
                 latest?: HmsNotification[];
             };
-            duty: { onShift: boolean };
+            duty: {
+                onShift: boolean;
+                /** The latest shift's times; null when there is none. */
+                timedInAt: string | null;
+                timedOutAt: string | null;
+            };
             [key: string]: unknown;
         };
     }

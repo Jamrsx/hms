@@ -110,7 +110,7 @@ class StaffRequestController extends Controller
             $request->onBehalfOf(),
         );
 
-        return back();
+        return $this->backWithSuccess("Request sent to {$request->side()->label()}.");
     }
 
     public function confirm(Request $request, StaffRequest $staffRequest, ConfirmStaffRequest $confirm): RedirectResponse
@@ -119,7 +119,7 @@ class StaffRequestController extends Controller
 
         $confirm->handle($staffRequest, $request->user());
 
-        return back();
+        return $this->backWithSuccess('Request confirmed.');
     }
 
     public function complete(Request $request, StaffRequest $staffRequest, CompleteStaffRequest $complete): RedirectResponse
@@ -128,6 +128,6 @@ class StaffRequestController extends Controller
 
         $complete->handle($staffRequest, $request->user());
 
-        return back();
+        return $this->backWithSuccess('Request completed.');
     }
 }

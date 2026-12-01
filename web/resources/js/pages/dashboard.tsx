@@ -9,6 +9,8 @@ import { dashboard } from '@/routes';
 import { index as roomsIndex } from '@/routes/rooms';
 import type { RoomCard } from '@/types/hms';
 
+type TimedInPerson = { id: number; name: string; since: string };
+
 type Props = {
     occupancy: { occupied: number; total: number; percent: number };
     ready: number;
@@ -22,8 +24,8 @@ type Props = {
         reportedAt: string;
         photoCount: number;
     }[];
-    housekeepersOnShift: number;
-    supervisorsOnDuty: { name: string; since: string }[];
+    housekeepersOnShift: TimedInPerson[];
+    supervisorsOnDuty: TimedInPerson[];
 };
 
 const DASHBOARD_PROPS = [
@@ -108,25 +110,32 @@ export default function Dashboard({
                             Housekeepers on shift
                         </p>
                         <p className="font-display text-5xl leading-none font-extrabold tabular-nums">
-                            {housekeepersOnShift}
+                            {housekeepersOnShift.length}
                         </p>
                         <p className="mt-3 text-sm text-muted-foreground">
-                            {supervisorsOnDuty.length > 0 ? (
-                                <>
-                                    Supervisor on duty:{' '}
-                                    {supervisorsOnDuty
-                                        .map(
-                                            (s) =>
-                                                `${s.name} since ${formatStamp(s.since, now)}`,
-                                        )
-                                        .join(', ')}
-                                </>
-                            ) : (
-                                'None on duty — Front Office covers inspections'
-                            )}
+                            {supervisorsOnDuty.length > 0
+                                ? `Supervisors on duty: ${supervisorsOnDuty.length}`
+                                : 'No supervisor on duty. Front Office covers inspections.'}
                         </p>
                     </div>
                 </section>
+
+                <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <TimedInList
+                        id="supervisors-timed-in"
+                        title="Supervisors timed in"
+                        empty="No supervisors are timed in."
+                        people={supervisorsOnDuty}
+                        now={now}
+                    />
+                    <TimedInList
+                        id="housekeepers-timed-in"
+                        title="Housekeepers timed in"
+                        empty="No housekeepers are timed in."
+                        people={housekeepersOnShift}
+                        now={now}
+                    />
+                </div>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <section aria-labelledby="urgent-heading">
@@ -243,6 +252,58 @@ export default function Dashboard({
                 </div>
             </div>
         </>
+    );
+}
+
+function TimedInList({
+    id,
+    title,
+    empty,
+    people,
+    now,
+}: {
+    id: string;
+    title: string;
+    empty: string;
+    people: TimedInPerson[];
+    now: Date;
+}) {
+    return (
+        <section aria-labelledby={id}>
+            <h2
+                id={id}
+                className="mb-2 flex items-baseline gap-2 text-base font-semibold"
+            >
+                {title}
+                <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                    {people.length}
+                </span>
+            </h2>
+            {people.length === 0 ? (
+                <p className="rounded-[10px] border border-dashed bg-card px-4 py-6 text-sm text-muted-foreground">
+                    {empty}
+                </p>
+            ) : (
+                <ul className="divide-y divide-border rounded-[10px] border bg-card">
+                    {people.map((person) => (
+                        <li
+                            key={person.id}
+                            className="flex min-h-14 items-center justify-between gap-4 px-4 py-2"
+                        >
+                            <span className="min-w-0 font-semibold break-words">
+                                {person.name}
+                            </span>
+                            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                                Time in{' '}
+                                <span className="font-semibold text-foreground">
+                                    {formatStamp(person.since, now)}
+                                </span>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
     );
 }
 

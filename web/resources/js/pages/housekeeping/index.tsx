@@ -195,7 +195,7 @@ export default function HousekeepingIndex({
                                             urgent={room.isUrgent}
                                         />
                                         <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-                                            {room.category}
+                                            {room.category ?? 'No category'}
                                             {room.lastChange &&
                                                 ` · dirty ${formatAgo(room.lastChange.at, now)}`}
                                         </span>

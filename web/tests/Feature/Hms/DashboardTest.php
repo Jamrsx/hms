@@ -93,7 +93,7 @@ class DashboardTest extends TestCase
                 ->has('openProblems.0.reportedAt'));
     }
 
-    public function test_supervisors_on_duty_lists_only_open_shifts_and_housekeepers_are_counted(): void
+    public function test_supervisors_on_duty_and_housekeepers_on_shift_list_only_open_shifts(): void
     {
         Shift::factory()->create(['user_id' => $this->supervisor->id]);
         $off = User::factory()->supervisor()->create();
@@ -109,7 +109,9 @@ class DashboardTest extends TestCase
                 ->has('supervisorsOnDuty', 1)
                 ->where('supervisorsOnDuty.0.name', 'Sam Cruz')
                 ->has('supervisorsOnDuty.0.since')
-                ->where('housekeepersOnShift', 1));
+                ->has('housekeepersOnShift', 1)
+                ->has('housekeepersOnShift.0.name')
+                ->has('housekeepersOnShift.0.since'));
     }
 
     public function test_no_supervisor_on_duty_gives_an_empty_list(): void
