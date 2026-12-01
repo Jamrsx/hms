@@ -61,7 +61,7 @@ class MobileApiTest extends TestCase
         $device = Device::query()->sole();
         $code = $device->issueSetupCode();
 
-        $token = $this->postJson(route('api.device.setup'), ['code' => $code])
+        $token = $this->postJson(route('api.device.setup'), ['code' => substr($code, 0, 4).' '.substr($code, 4)])
             ->assertOk()
             ->assertJsonPath('device_name', 'Tablet 1')
             ->json('device_token');

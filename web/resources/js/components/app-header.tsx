@@ -31,6 +31,7 @@ import { index as problemsIndex } from '@/routes/problems';
 import { index as recordsIndex } from '@/routes/records';
 import { index as requestsIndex } from '@/routes/requests';
 import { index as roomsIndex } from '@/routes/rooms';
+import { index as setupDevices } from '@/routes/setup/devices';
 import { edit as setupHotel } from '@/routes/setup/hotel';
 import { index as setupRooms } from '@/routes/setup/rooms';
 import { index as staffIndex } from '@/routes/staff';
@@ -71,6 +72,7 @@ function navFor(role: Role | undefined): NavEntry[] {
                 { title: 'Floors & rooms', href: setupRooms() },
                 { title: 'Staff', href: staffIndex() },
                 { title: 'Attendance', href: attendanceIndex() },
+                { title: 'Devices', href: setupDevices() },
                 { title: 'Hotel', href: setupHotel() },
             ],
         },

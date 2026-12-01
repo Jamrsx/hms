@@ -36,6 +36,14 @@
     "react-test-renderer": "19.3.0",
     "typescript": "^6.0.3"
   },
+  "codegenConfig": {
+    "name": "HmsDeviceSpec",
+    "type": "modules",
+    "jsSrcsDir": "specs",
+    "android": {
+      "javaPackageName": "com.mobile.specs"
+    }
+  },
   "engines": {
     "node": ">= 22.11.0"
   }
