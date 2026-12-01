@@ -1,17 +1,15 @@
 {
-  "detector": {
-    "ignoreRules": [],
-    "ignoreFiles": [],
-    "ignoreValues": [
-      {
-        "rule": "side-tab",
-        "value": "*",
-        "files": [
-          ".impeccable/mocks/decision/linen-tag.html"
-        ],
-        "createdAt": "2026-11-27T06:37:57.296Z",
-        "reason": "Claude: throwaway decision sketch; per-state edge pattern (solid/dashed/dotted/double) is the colour-independent state signal raised from the exposure-record challenger"
-      }
-    ]
-  }
+    "detector": {
+        "ignoreRules": [],
+        "ignoreFiles": [],
+        "ignoreValues": [
+            {
+                "rule": "side-tab",
+                "value": "*",
+                "files": [".impeccable/mocks/decision/linen-tag.html"],
+                "createdAt": "2026-11-27T06:37:57.296Z",
+                "reason": "Claude: throwaway decision sketch; per-state edge pattern (solid/dashed/dotted/double) is the colour-independent state signal raised from the exposure-record challenger"
+            }
+        ]
+    }
 }

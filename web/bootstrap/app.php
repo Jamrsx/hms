@@ -1,6 +1,10 @@
 <?php
 
-use App\Http\Middleware\HandleAppearance;
+use App\Exceptions\RoomTransitionException;
+use App\Exceptions\ShiftException;
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureWebAccess;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,11 +19,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['sidebar_state']);
+
+        $middleware->alias(['role' => EnsureRole::class]);
 
         $middleware->web(append: [
-            HandleAppearance::class,
             HandleInertiaRequests::class,
+            EnsureWebAccess::class,
+            EnsurePasswordChanged::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
@@ -27,4 +34,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (RoomTransitionException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage(), 'errors' => ['room' => [$e->getMessage()]]], 422);
+            }
+
+            return back()->withErrors(['room' => $e->getMessage()]);
+        });
+
+        $exceptions->render(function (ShiftException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage(), 'errors' => ['shift' => [$e->getMessage()]]], 422);
+            }
+
+            return back()->withErrors(['shift' => $e->getMessage()]);
+        });
     })->create();

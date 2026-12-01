@@ -1,8 +1,11 @@
+import type { Role } from '@/types/hms';
+
 export type User = {
     id: number;
     name: string;
     email: string;
     avatar?: string;
+    role?: Role;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;

@@ -1,45 +1,281 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Standard — Rooms</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{width:1440px;height:900px;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f4f5f7;color:#111827;display:flex}
-.side{width:240px;background:#fff;border-right:1px solid #e5e7eb;padding:20px 12px}
-.brand{font-weight:700;font-size:16px;padding:0 10px 20px}
-.side a{display:block;padding:9px 10px;border-radius:6px;color:#4b5563;font-size:14px;text-decoration:none}
-.side a.on{background:#eff6ff;color:#2563eb;font-weight:600}
-main{flex:1;padding:24px 32px}
-.hd{display:flex;align-items:center;margin-bottom:20px}
-.hd h1{font-size:22px;margin-right:auto}
-.btn{background:#2563eb;color:#fff;padding:9px 16px;border-radius:6px;font-size:14px;font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
-.k{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px}
-.k small{color:#6b7280;font-size:13px}.k b{display:block;font-size:28px;margin-top:6px}
-.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
-.flt{display:flex;gap:8px;padding:14px 16px;border-bottom:1px solid #e5e7eb}
-.flt span{border:1px solid #d1d5db;border-radius:6px;padding:6px 10px;font-size:13px;color:#374151}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;color:#6b7280;font-weight:500;font-size:12px;text-transform:uppercase;padding:10px 16px;background:#f9fafb}
-td{padding:12px 16px;border-top:1px solid #f1f2f4}
-.b{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
-.g{background:#dcfce7;color:#166534}.r{background:#fee2e2;color:#991b1b}.y{background:#fef3c7;color:#92400e}.p{background:#ede9fe;color:#5b21b6}.bl{background:#dbeafe;color:#1e40af}.gr{background:#e5e7eb;color:#374151}
-</style></head><body>
-<aside class="side"><div class="brand">Hotel Name</div><a href="#">Dashboard</a><a class="on" href="#">Rooms</a><a href="#">Bookings</a><a href="#">Guests</a><a href="#">Housekeeping</a><a href="#">Maintenance</a><a href="#">Settings</a></aside>
-<main>
-<div class="hd"><h1>Rooms</h1><span class="btn">+ New booking</span></div>
-<div class="kpis"><div class="k"><small>Available</small><b>14</b></div><div class="k"><small>Occupied</small><b>21</b></div><div class="k"><small>Needs cleaning</small><b>9</b></div><div class="k"><small>Out of order</small><b>2</b></div></div>
-<div class="card"><div class="flt"><span>Floor: All</span><span>Category: All</span><span>Status: All</span></div>
-<table><tr><th>Room</th><th>Floor</th><th>Category</th><th>Status</th><th>Housekeeper</th><th>Updated</th></tr>
-<tr><td>301</td><td>3rd</td><td>Deluxe</td><td><span class="b r">Dirty</span></td><td>—</td><td>11:04</td></tr>
-<tr><td>302</td><td>3rd</td><td>Deluxe</td><td><span class="b y">Cleaning</span></td><td>Ana R.</td><td>11:18</td></tr>
-<tr><td>303</td><td>3rd</td><td>Standard</td><td><span class="b bl">Occupied</span></td><td>—</td><td>Yesterday</td></tr>
-<tr><td>304</td><td>3rd</td><td>Standard</td><td><span class="b g">Available</span></td><td>—</td><td>10:12</td></tr>
-<tr><td>305</td><td>3rd</td><td>Suite</td><td><span class="b p">Inspection</span></td><td>Liza M.</td><td>11:20</td></tr>
-<tr><td>306</td><td>3rd</td><td>Standard</td><td><span class="b r">Dirty</span></td><td>—</td><td>11:00</td></tr>
-<tr><td>307</td><td>3rd</td><td>Deluxe</td><td><span class="b bl">Occupied</span></td><td>—</td><td>Tue</td></tr>
-<tr><td>308</td><td>3rd</td><td>Standard</td><td><span class="b gr">Out of order</span></td><td>—</td><td>Wed</td></tr>
-<tr><td>201</td><td>2nd</td><td>Standard</td><td><span class="b g">Available</span></td><td>—</td><td>09:40</td></tr>
-<tr><td>202</td><td>2nd</td><td>Standard</td><td><span class="b bl">Occupied</span></td><td>—</td><td>Thu</td></tr>
-<tr><td>203</td><td>2nd</td><td>Deluxe</td><td><span class="b r">Dirty</span></td><td>Ben T.</td><td>10:50</td></tr>
-</table></div>
-</main>
-</body></html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>Standard — Rooms</title>
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                width: 1440px;
+                height: 900px;
+                overflow: hidden;
+                font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+                background: #f4f5f7;
+                color: #111827;
+                display: flex;
+            }
+            .side {
+                width: 240px;
+                background: #fff;
+                border-right: 1px solid #e5e7eb;
+                padding: 20px 12px;
+            }
+            .brand {
+                font-weight: 700;
+                font-size: 16px;
+                padding: 0 10px 20px;
+            }
+            .side a {
+                display: block;
+                padding: 9px 10px;
+                border-radius: 6px;
+                color: #4b5563;
+                font-size: 14px;
+                text-decoration: none;
+            }
+            .side a.on {
+                background: #eff6ff;
+                color: #2563eb;
+                font-weight: 600;
+            }
+            main {
+                flex: 1;
+                padding: 24px 32px;
+            }
+            .hd {
+                display: flex;
+                align-items: center;
+                margin-bottom: 20px;
+            }
+            .hd h1 {
+                font-size: 22px;
+                margin-right: auto;
+            }
+            .btn {
+                background: #2563eb;
+                color: #fff;
+                padding: 9px 16px;
+                border-radius: 6px;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .kpis {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 16px;
+                margin-bottom: 20px;
+            }
+            .k {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 10px;
+                padding: 16px;
+            }
+            .k small {
+                color: #6b7280;
+                font-size: 13px;
+            }
+            .k b {
+                display: block;
+                font-size: 28px;
+                margin-top: 6px;
+            }
+            .card {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 10px;
+                overflow: hidden;
+            }
+            .flt {
+                display: flex;
+                gap: 8px;
+                padding: 14px 16px;
+                border-bottom: 1px solid #e5e7eb;
+            }
+            .flt span {
+                border: 1px solid #d1d5db;
+                border-radius: 6px;
+                padding: 6px 10px;
+                font-size: 13px;
+                color: #374151;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 14px;
+            }
+            th {
+                text-align: left;
+                color: #6b7280;
+                font-weight: 500;
+                font-size: 12px;
+                text-transform: uppercase;
+                padding: 10px 16px;
+                background: #f9fafb;
+            }
+            td {
+                padding: 12px 16px;
+                border-top: 1px solid #f1f2f4;
+            }
+            .b {
+                padding: 2px 10px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .g {
+                background: #dcfce7;
+                color: #166534;
+            }
+            .r {
+                background: #fee2e2;
+                color: #991b1b;
+            }
+            .y {
+                background: #fef3c7;
+                color: #92400e;
+            }
+            .p {
+                background: #ede9fe;
+                color: #5b21b6;
+            }
+            .bl {
+                background: #dbeafe;
+                color: #1e40af;
+            }
+            .gr {
+                background: #e5e7eb;
+                color: #374151;
+            }
+        </style>
+    </head>
+    <body>
+        <aside class="side">
+            <div class="brand">Hotel Name</div>
+            <a href="#">Dashboard</a><a class="on" href="#">Rooms</a
+            ><a href="#">Bookings</a><a href="#">Guests</a
+            ><a href="#">Housekeeping</a><a href="#">Maintenance</a
+            ><a href="#">Settings</a>
+        </aside>
+        <main>
+            <div class="hd">
+                <h1>Rooms</h1>
+                <span class="btn">+ New booking</span>
+            </div>
+            <div class="kpis">
+                <div class="k"><small>Available</small><b>14</b></div>
+                <div class="k"><small>Occupied</small><b>21</b></div>
+                <div class="k"><small>Needs cleaning</small><b>9</b></div>
+                <div class="k"><small>Out of order</small><b>2</b></div>
+            </div>
+            <div class="card">
+                <div class="flt">
+                    <span>Floor: All</span><span>Category: All</span
+                    ><span>Status: All</span>
+                </div>
+                <table>
+                    <tr>
+                        <th>Room</th>
+                        <th>Floor</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Housekeeper</th>
+                        <th>Updated</th>
+                    </tr>
+                    <tr>
+                        <td>301</td>
+                        <td>3rd</td>
+                        <td>Deluxe</td>
+                        <td><span class="b r">Dirty</span></td>
+                        <td>—</td>
+                        <td>11:04</td>
+                    </tr>
+                    <tr>
+                        <td>302</td>
+                        <td>3rd</td>
+                        <td>Deluxe</td>
+                        <td><span class="b y">Cleaning</span></td>
+                        <td>Ana R.</td>
+                        <td>11:18</td>
+                    </tr>
+                    <tr>
+                        <td>303</td>
+                        <td>3rd</td>
+                        <td>Standard</td>
+                        <td><span class="b bl">Occupied</span></td>
+                        <td>—</td>
+                        <td>Yesterday</td>
+                    </tr>
+                    <tr>
+                        <td>304</td>
+                        <td>3rd</td>
+                        <td>Standard</td>
+                        <td><span class="b g">Available</span></td>
+                        <td>—</td>
+                        <td>10:12</td>
+                    </tr>
+                    <tr>
+                        <td>305</td>
+                        <td>3rd</td>
+                        <td>Suite</td>
+                        <td><span class="b p">Inspection</span></td>
+                        <td>Liza M.</td>
+                        <td>11:20</td>
+                    </tr>
+                    <tr>
+                        <td>306</td>
+                        <td>3rd</td>
+                        <td>Standard</td>
+                        <td><span class="b r">Dirty</span></td>
+                        <td>—</td>
+                        <td>11:00</td>
+                    </tr>
+                    <tr>
+                        <td>307</td>
+                        <td>3rd</td>
+                        <td>Deluxe</td>
+                        <td><span class="b bl">Occupied</span></td>
+                        <td>—</td>
+                        <td>Tue</td>
+                    </tr>
+                    <tr>
+                        <td>308</td>
+                        <td>3rd</td>
+                        <td>Standard</td>
+                        <td><span class="b gr">Out of order</span></td>
+                        <td>—</td>
+                        <td>Wed</td>
+                    </tr>
+                    <tr>
+                        <td>201</td>
+                        <td>2nd</td>
+                        <td>Standard</td>
+                        <td><span class="b g">Available</span></td>
+                        <td>—</td>
+                        <td>09:40</td>
+                    </tr>
+                    <tr>
+                        <td>202</td>
+                        <td>2nd</td>
+                        <td>Standard</td>
+                        <td><span class="b bl">Occupied</span></td>
+                        <td>—</td>
+                        <td>Thu</td>
+                    </tr>
+                    <tr>
+                        <td>203</td>
+                        <td>2nd</td>
+                        <td>Deluxe</td>
+                        <td><span class="b r">Dirty</span></td>
+                        <td>Ben T.</td>
+                        <td>10:50</td>
+                    </tr>
+                </table>
+            </div>
+        </main>
+    </body>
+</html>

@@ -2,7 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\HotelSetting;
+use App\Support\LocalUrl;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,9 +41,30 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'hotel' => fn () => [
+                'name' => HotelSetting::displayName(),
+                'timezone' => config('app.timezone'),
+            ],
             'auth' => [
                 'user' => $request->user(),
+            ],
+            'notifications' => fn () => [
+                'unread' => $request->user()?->unreadNotifications()->count() ?? 0,
+                'latest' => Inertia::optional(fn () => $request->user()
+                    ?->notifications()
+                    ->latest()
+                    ->limit(20)
+                    ->get(['id', 'data', 'read_at', 'created_at'])
+                    ->each(fn (DatabaseNotification $notification) => $notification->data = [
+                        ...$notification->data,
+                        'url' => LocalUrl::from($notification->data['url'] ?? ''),
+                    ])
+                    ->values() ?? []),
+            ],
+            'duty' => fn () => [
+                'onShift' => $request->user() !== null
+                    && ! $request->user()->isFrontOffice()
+                    && $request->user()->isOnShift(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

@@ -13,6 +13,7 @@ The web app serves Front Office and supervisors. Housekeepers use a React Native
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
+
 - Room state readable at a glance, per floor, with the housekeeper and estimated completion time on rooms being cleaned.
 - Complete room cycle with supervisor inspection before a room is ready.
 - Shift-gated assignment: only timed-in housekeepers can receive rooms.
@@ -22,16 +23,19 @@ The web app serves Front Office and supervisors. Housekeepers use a React Native
 - Boards refresh themselves without a manual reload.
 
 **Non-goals (client decision)**
+
 - No bookings, reservations, guest records, availability calendar, billing, payments or prices.
 - No public registration or guest-facing pages.
 - No multi-tenancy: one hotel per install.
 - No phone GPS. Location is room-based.
 
 **Later (not this version)**
+
 - Housekeeper mobile app and its API (next phase).
 - Lost and found, reports and Excel export, multi-language.
 
 **Anti-goals (would be failure even if it works)**
+
 - A room shown as Ready that has not passed inspection.
 - A status change with no record of who made it.
 - Room state conveyed by colour alone.
@@ -46,21 +50,21 @@ The web app serves Front Office and supervisors. Housekeepers use a React Native
 
 ## 4. Approaches considered (live updates)
 
-| Approach | Trade-off | Verdict |
-|---|---|---|
-| A. Laravel Reverb (WebSockets) | Instant, reusable by mobile later; needs a long-running process and its own port | Ruled out: not possible on Hostinger Cloud hosting |
-| **B. Polling** | Simplest, runs on any host; updates arrive within a few seconds; more requests per open screen | **Chosen** |
-| C. Pusher (hosted) | Instant, no process to run; paid at scale, room activity passes through a third party | Ruled out: internal-only system |
+| Approach                       | Trade-off                                                                                      | Verdict                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| A. Laravel Reverb (WebSockets) | Instant, reusable by mobile later; needs a long-running process and its own port               | Ruled out: not possible on Hostinger Cloud hosting |
+| **B. Polling**                 | Simplest, runs on any host; updates arrive within a few seconds; more requests per open screen | **Chosen**                                         |
+| C. Pusher (hosted)             | Instant, no process to run; paid at scale, room activity passes through a third party          | Ruled out: internal-only system                    |
 
 Polling uses Inertia's built-in polling (partial reloads of only the props a board needs). Live-update code is isolated so a future move to a VPS can switch to Reverb without changing screens.
 
 ## 5. Roles and accounts
 
-| Role | Uses | Creates accounts for |
-|---|---|---|
-| Front Office | Web | Supervisors, other FO |
-| Supervisor | Web | Their own housekeepers |
-| Housekeeper | Mobile (later) | — |
+| Role         | Uses           | Creates accounts for   |
+| ------------ | -------------- | ---------------------- |
+| Front Office | Web            | Supervisors, other FO  |
+| Supervisor   | Web            | Their own housekeepers |
+| Housekeeper  | Mobile (later) | —                      |
 
 - Role is a field on `users` (enum: `front_office`, `supervisor`, `housekeeper`). Authorization via Laravel policies/gates. No permissions package.
 - Housekeepers have a `supervisor_id`. A supervisor sees and manages only their own team; FO sees everyone.
@@ -88,6 +92,7 @@ Occupied ──(FO: checked out)──▶ Dirty ──(assign)──▶ Assigned
 ```
 
 Side states and flags:
+
 - **Out of Order**: blocks the room; set by FO (often from a problem report); cleared back to Dirty or Ready by FO.
 - **Stay-over cleaning**: an Occupied room can get a cleaning task; the room stays Occupied, the task runs Assigned → Cleaning → Inspection → done.
 - **DND / refused service**: marks a stay-over task as not done by guest choice, so it is not counted as missed.
@@ -126,11 +131,13 @@ Implementation note: room status is the room's state; cleaning work is a separat
 Shared shell (from the Key Rack direction): dark top bar with hotel name, navigation, notification bell, user menu. On tablet the navigation folds into a menu.
 
 **Shared**
+
 - **Room detail panel** (side panel on any rooms board): state, housekeeper and ETA, urgent flag, open problem with photos, open requests for the room, full status record. Role-specific action buttons.
 - **Requests inbox**: sent and received, filter by status; send new; confirm; mark done.
 - **Notification bell** with unread count.
 
 **Front Office**
+
 1. Dashboard: occupancy %, ready / not-ready counts, open urgent requests, open problem reports, housekeepers on shift, supervisors on duty (with since-time; "none on duty — FO covers inspections" when empty).
 2. Rooms (key rack): all floors, filter by floor/category/state. Actions: mark Occupied, mark Checked out, send urgent request, set/clear Out of Order, assign.
 3. Problem reports: list with photos; resolve; set room Out of Order.
@@ -139,6 +146,7 @@ Shared shell (from the Key Rack direction): dark top bar with hotel name, naviga
 6. Setup: floors, categories, rooms; staff accounts (FO, supervisors); hotel settings.
 
 **Supervisor**
+
 1. Team board (home): own Time in / Time out control at the top (and a "You're not timed in" reminder when off duty); card per housekeeper — timed in/out, current room with live timer and ETA, last room and time, queue, done today. Time in/out on behalf.
 2. Rooms (key rack, cleaning focus): dirty/unassigned emphasised; assign one, or multi-select (e.g. all dirty on a floor) and assign to one housekeeper.
 3. Inspections: queue of rooms awaiting inspection; approve or send back with note.

@@ -2,7 +2,7 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { usePasskeyVerify } from '@laravel/passkeys/react';
 import { KeyRound } from 'lucide-react';
-import InputError from '@/components/input-error';
+import { AuthError } from '@/components/auth-field';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
@@ -14,14 +14,12 @@ type Props = {
     };
     label?: string;
     loadingLabel?: string;
-    separator?: string;
 };
 
 export default function PasskeyVerify({
     routes,
     label,
     loadingLabel,
-    separator,
 }: Props = {}) {
     const { verify, isLoading, error, isSupported } = usePasskeyVerify({
         ...(routes && {
@@ -41,6 +39,12 @@ export default function PasskeyVerify({
 
     return (
         <>
+            <div className="my-5 flex items-center gap-3 text-sm text-muted-foreground">
+                <Separator className="flex-1" />
+                or
+                <Separator className="flex-1" />
+            </div>
+
             <div className="grid gap-2">
                 <Button
                     type="button"
@@ -54,20 +58,7 @@ export default function PasskeyVerify({
                         ? (loadingLabel ?? 'Authenticating...')
                         : (label ?? 'Sign in with a passkey')}
                 </Button>
-                {error && (
-                    <InputError message={error} className="text-center" />
-                )}
-            </div>
-
-            <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                        {separator ?? 'Or continue with email'}
-                    </span>
-                </div>
+                <AuthError id="passkey-error" message={error ?? undefined} />
             </div>
         </>
     );

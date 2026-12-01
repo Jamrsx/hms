@@ -1,149 +1,190 @@
 {
-  "title": "Choose the visual world for the HMS web app",
-  "question": "This is the look of the front desk and supervisor screens. Keep the lead direction, take an alternate, or ask for a fresh hand.",
-  "options": [
-    {
-      "id": "linen-tag",
-      "kind": "assigned",
-      "label": "Linen Room",
-      "kicker": "THE ROLL",
-      "lineage": "hotel laundry room: colour-coded linen tags, woven hem stripes, sorting carts",
-      "thesis": "Every room is sorted like linen: a stitched colour tag says its state, and rooms move lane to lane from Dirty to Ready.",
-      "palette": ["#f4f6f5", "#1d2f4a", "#c2412d", "#e3a21a", "#6d4fc2", "#1f8a5b"],
-      "materials": ["crisp white linen ground", "woven hem stripes", "stitched label tabs"],
-      "viewport": "Navy hem-stripe side rail; room board grouped by floor; each room tile wears a folded colour tag naming its state, with who and when under it.",
-      "risk": "If the tags get decorative stitching it turns into a costume; the tag must stay a flat, legible state label.",
-      "raised": [
-        {"from": "monochrome-canon", "raise": "Every state shows its proof: the tag always carries who changed it and how long ago."},
-        {"from": "orienteering", "raise": "One reserved colour, used for rush priority only and nothing else on any screen."},
-        {"from": "zoo-map", "raise": "Flat unmodulated colour only: no gradients, glass or shadows standing in for state."},
-        {"from": "botanical-folio", "raise": "A room tile keeps one fixed size and baseline on every board, so room 204 looks the same everywhere."},
-        {"from": "exposure-record", "raise": "Each state also has its own edge pattern (solid, dashed, hatched), so it reads without colour."}
-      ],
-      "html": ".impeccable/mocks/decision/linen-tag.html"
+    "title": "Choose the visual world for the HMS web app",
+    "question": "This is the look of the front desk and supervisor screens. Keep the lead direction, take an alternate, or ask for a fresh hand.",
+    "options": [
+        {
+            "id": "linen-tag",
+            "kind": "assigned",
+            "label": "Linen Room",
+            "kicker": "THE ROLL",
+            "lineage": "hotel laundry room: colour-coded linen tags, woven hem stripes, sorting carts",
+            "thesis": "Every room is sorted like linen: a stitched colour tag says its state, and rooms move lane to lane from Dirty to Ready.",
+            "palette": [
+                "#f4f6f5",
+                "#1d2f4a",
+                "#c2412d",
+                "#e3a21a",
+                "#6d4fc2",
+                "#1f8a5b"
+            ],
+            "materials": [
+                "crisp white linen ground",
+                "woven hem stripes",
+                "stitched label tabs"
+            ],
+            "viewport": "Navy hem-stripe side rail; room board grouped by floor; each room tile wears a folded colour tag naming its state, with who and when under it.",
+            "risk": "If the tags get decorative stitching it turns into a costume; the tag must stay a flat, legible state label.",
+            "raised": [
+                {
+                    "from": "monochrome-canon",
+                    "raise": "Every state shows its proof: the tag always carries who changed it and how long ago."
+                },
+                {
+                    "from": "orienteering",
+                    "raise": "One reserved colour, used for rush priority only and nothing else on any screen."
+                },
+                {
+                    "from": "zoo-map",
+                    "raise": "Flat unmodulated colour only: no gradients, glass or shadows standing in for state."
+                },
+                {
+                    "from": "botanical-folio",
+                    "raise": "A room tile keeps one fixed size and baseline on every board, so room 204 looks the same everywhere."
+                },
+                {
+                    "from": "exposure-record",
+                    "raise": "Each state also has its own edge pattern (solid, dashed, hatched), so it reads without colour."
+                }
+            ],
+            "html": ".impeccable/mocks/decision/linen-tag.html"
+        },
+        {
+            "id": "key-rack",
+            "kind": "pick",
+            "label": "Key Rack",
+            "kicker": "IMPECCABLE’S PICK",
+            "lineage": "the pigeonhole key rack behind a reception counter",
+            "thesis": "The rooms board is the key rack: a wall of numbered cubbies where a hanging key means the room is free.",
+            "palette": [
+                "#f2efe9",
+                "#2b2622",
+                "#b08d57",
+                "#2f7d5b",
+                "#b6452c",
+                "#3d5a99"
+            ],
+            "materials": [
+                "brass number plates",
+                "walnut cubby grid",
+                "key fobs"
+            ],
+            "viewport": "Top bar with today's arrivals and departures; full-width cubby grid per floor, brass room numbers, a fob in each cubby showing state.",
+            "risk": "Familiar: the metaphor most hotel tools reach for, and walnut and brass can tip into old-fashioned.",
+            "html": ".impeccable/mocks/decision/key-rack.html"
+        },
+        {
+            "id": "gate-board",
+            "kind": "challenger",
+            "catalogId": "vernacular-ephemera-boarding-pass-and-gate-board",
+            "label": "Arrivals Board",
+            "verdict": "competitive",
+            "lineage": "airport departures board and segmented boarding pass",
+            "thesis": "The day runs like a departures board: arrivals and dirty rooms rank by time, and a changed row moves in place and stays lit until seen.",
+            "palette": ["#0f1419", "#f5f7f8", "#ffd23f", "#2ec27e", "#e5484d"],
+            "materials": [
+                "high-contrast panels",
+                "tabular figures",
+                "segmented ticket stubs"
+            ],
+            "viewport": "Dark board of today's arrivals ranked by time with each room's readiness; bookings open as a segmented pass with guest, dates, room and balance.",
+            "case": "Fuses well: arrivals and the cleaning queue really are time-ranked; loses on audience because it reads airport, not hotel.",
+            "risk": "A dark board all day at a bright counter is tiring, and it suits the dashboard better than forms and billing.",
+            "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-boarding-pass-and-gate-board-hero.webp",
+            "html": ".impeccable/mocks/decision/gate-board.html"
+        },
+        {
+            "id": "monochrome-canon",
+            "kind": "challenger",
+            "catalogId": "digital-design-canon-monochrome-product-marketing",
+            "label": "Monochrome Product",
+            "verdict": "declined",
+            "lineage": "neutral-scale software marketing",
+            "thesis": "Near-black on near-white, one accent, every claim paired with proof.",
+            "palette": ["#fafafa", "#111111", "#4f46e5"],
+            "materials": ["neutral scale", "hairline borders"],
+            "viewport": "Grey shell with one accent colour.",
+            "case": "Fuses into a generic admin: room states need several colours doing real work.",
+            "risk": "Reads like every starter template.",
+            "kept": "Every state shows its proof: who and when.",
+            "hero": "https://impeccable.style/worlds/cards/digital-design-canon-monochrome-product-marketing-hero.webp"
+        },
+        {
+            "id": "orienteering",
+            "kind": "challenger",
+            "catalogId": "notation-diagram-systems-orienteering-map",
+            "label": "Orienteering Map",
+            "verdict": "declined",
+            "lineage": "ISOM orienteering maps",
+            "thesis": "A fixed colour language underneath and one purple course on top.",
+            "palette": ["#ffffff", "#8a5a2b", "#f6d32d", "#3584e4", "#a020a0"],
+            "materials": ["contour lines", "course overlay"],
+            "viewport": "Floor plans with a housekeeper's route drawn over them.",
+            "case": "Fuses poorly: staff don't think of the hotel as terrain, and floor plans slow the counter down.",
+            "risk": "Hard to read for anyone who never ran orienteering.",
+            "kept": "One reserved colour for one meaning (rush priority).",
+            "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-orienteering-map-hero.webp"
+        },
+        {
+            "id": "zoo-map",
+            "kind": "challenger",
+            "catalogId": "aww2-zoo-gardens-guide-map",
+            "label": "Zoo Guide Map",
+            "verdict": "declined",
+            "lineage": "park guide maps",
+            "thesis": "Flat colour lobes with coastlines doing the dividing.",
+            "palette": ["#8ed462", "#f5f1e4", "#2c2e2a", "#ff705d", "#2ba0ff"],
+            "materials": ["flat colour", "SVG lobes"],
+            "viewport": "Floors as swelling colour lobes.",
+            "case": "Fuses poorly: playful lobes fight dense room grids and billing tables.",
+            "risk": "Too playful for staff on long shifts.",
+            "kept": "Flat colour only, no gradients or glass.",
+            "hero": "https://impeccable.style/worlds/cards/aww2-zoo-gardens-guide-map-hero.webp"
+        },
+        {
+            "id": "botanical-folio",
+            "kind": "challenger",
+            "catalogId": "editorial-sequence-montage-botanical-folio-season",
+            "label": "Botanical Folio",
+            "verdict": "declined",
+            "lineage": "botanical plates through the seasons",
+            "thesis": "One subject at fixed scale through every life stage.",
+            "palette": ["#f3ecdc", "#3d6b35", "#b3261e", "#5a5a5a"],
+            "materials": ["cream plates", "sepia hairlines"],
+            "viewport": "A room's life cycle as plates on one baseline.",
+            "case": "Fuses poorly: editorial pacing is too slow for a busy counter.",
+            "risk": "Reads like a book, not a tool.",
+            "kept": "A room tile keeps one size and baseline everywhere.",
+            "hero": "https://impeccable.style/worlds/cards/editorial-sequence-montage-botanical-folio-season-hero.webp"
+        },
+        {
+            "id": "exposure-record",
+            "kind": "challenger",
+            "catalogId": "operate-b-exposure-record-zone-sheets",
+            "label": "Exposure Record",
+            "verdict": "declined",
+            "lineage": "darkroom printing records",
+            "thesis": "Translucent sheets with hatch density as state.",
+            "palette": ["#e8e8e8", "#222222", "#c2187a"],
+            "materials": ["tracing sheets", "hatching"],
+            "viewport": "Stacked sheets of rooms with hatch-coded load.",
+            "case": "Fuses poorly: nobody at a hotel knows darkroom notation.",
+            "risk": "Obscure and grey.",
+            "kept": "States readable without colour, via edge patterns.",
+            "hero": "https://impeccable.style/worlds/cards/operate-b-exposure-record-zone-sheets-hero.webp"
+        }
+    ],
+    "reroll": { "registers": ["safer", "bolder"] },
+    "buildPath": { "value": "code" },
+    "canon": true,
+    "canonCard": {
+        "kind": "canon",
+        "label": "The category standard",
+        "thesis": "A clean hotel admin dashboard: white cards, grey sidebar, blue accent, status badges.",
+        "palette": ["#ffffff", "#f4f5f7", "#111827", "#2563eb"],
+        "materials": ["clean grid", "status badges", "data tables"],
+        "viewport": "Sidebar navigation, KPI cards on top, room table with coloured status badges below.",
+        "risk": "Indistinguishable from every other hotel admin by design.",
+        "html": ".impeccable/mocks/decision/canon.html"
     },
-    {
-      "id": "key-rack",
-      "kind": "pick",
-      "label": "Key Rack",
-      "kicker": "IMPECCABLE’S PICK",
-      "lineage": "the pigeonhole key rack behind a reception counter",
-      "thesis": "The rooms board is the key rack: a wall of numbered cubbies where a hanging key means the room is free.",
-      "palette": ["#f2efe9", "#2b2622", "#b08d57", "#2f7d5b", "#b6452c", "#3d5a99"],
-      "materials": ["brass number plates", "walnut cubby grid", "key fobs"],
-      "viewport": "Top bar with today's arrivals and departures; full-width cubby grid per floor, brass room numbers, a fob in each cubby showing state.",
-      "risk": "Familiar: the metaphor most hotel tools reach for, and walnut and brass can tip into old-fashioned.",
-      "html": ".impeccable/mocks/decision/key-rack.html"
-    },
-    {
-      "id": "gate-board",
-      "kind": "challenger",
-      "catalogId": "vernacular-ephemera-boarding-pass-and-gate-board",
-      "label": "Arrivals Board",
-      "verdict": "competitive",
-      "lineage": "airport departures board and segmented boarding pass",
-      "thesis": "The day runs like a departures board: arrivals and dirty rooms rank by time, and a changed row moves in place and stays lit until seen.",
-      "palette": ["#0f1419", "#f5f7f8", "#ffd23f", "#2ec27e", "#e5484d"],
-      "materials": ["high-contrast panels", "tabular figures", "segmented ticket stubs"],
-      "viewport": "Dark board of today's arrivals ranked by time with each room's readiness; bookings open as a segmented pass with guest, dates, room and balance.",
-      "case": "Fuses well: arrivals and the cleaning queue really are time-ranked; loses on audience because it reads airport, not hotel.",
-      "risk": "A dark board all day at a bright counter is tiring, and it suits the dashboard better than forms and billing.",
-      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-boarding-pass-and-gate-board-hero.webp",
-      "html": ".impeccable/mocks/decision/gate-board.html"
-    },
-    {
-      "id": "monochrome-canon",
-      "kind": "challenger",
-      "catalogId": "digital-design-canon-monochrome-product-marketing",
-      "label": "Monochrome Product",
-      "verdict": "declined",
-      "lineage": "neutral-scale software marketing",
-      "thesis": "Near-black on near-white, one accent, every claim paired with proof.",
-      "palette": ["#fafafa", "#111111", "#4f46e5"],
-      "materials": ["neutral scale", "hairline borders"],
-      "viewport": "Grey shell with one accent colour.",
-      "case": "Fuses into a generic admin: room states need several colours doing real work.",
-      "risk": "Reads like every starter template.",
-      "kept": "Every state shows its proof: who and when.",
-      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-monochrome-product-marketing-hero.webp"
-    },
-    {
-      "id": "orienteering",
-      "kind": "challenger",
-      "catalogId": "notation-diagram-systems-orienteering-map",
-      "label": "Orienteering Map",
-      "verdict": "declined",
-      "lineage": "ISOM orienteering maps",
-      "thesis": "A fixed colour language underneath and one purple course on top.",
-      "palette": ["#ffffff", "#8a5a2b", "#f6d32d", "#3584e4", "#a020a0"],
-      "materials": ["contour lines", "course overlay"],
-      "viewport": "Floor plans with a housekeeper's route drawn over them.",
-      "case": "Fuses poorly: staff don't think of the hotel as terrain, and floor plans slow the counter down.",
-      "risk": "Hard to read for anyone who never ran orienteering.",
-      "kept": "One reserved colour for one meaning (rush priority).",
-      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-orienteering-map-hero.webp"
-    },
-    {
-      "id": "zoo-map",
-      "kind": "challenger",
-      "catalogId": "aww2-zoo-gardens-guide-map",
-      "label": "Zoo Guide Map",
-      "verdict": "declined",
-      "lineage": "park guide maps",
-      "thesis": "Flat colour lobes with coastlines doing the dividing.",
-      "palette": ["#8ed462", "#f5f1e4", "#2c2e2a", "#ff705d", "#2ba0ff"],
-      "materials": ["flat colour", "SVG lobes"],
-      "viewport": "Floors as swelling colour lobes.",
-      "case": "Fuses poorly: playful lobes fight dense room grids and billing tables.",
-      "risk": "Too playful for staff on long shifts.",
-      "kept": "Flat colour only, no gradients or glass.",
-      "hero": "https://impeccable.style/worlds/cards/aww2-zoo-gardens-guide-map-hero.webp"
-    },
-    {
-      "id": "botanical-folio",
-      "kind": "challenger",
-      "catalogId": "editorial-sequence-montage-botanical-folio-season",
-      "label": "Botanical Folio",
-      "verdict": "declined",
-      "lineage": "botanical plates through the seasons",
-      "thesis": "One subject at fixed scale through every life stage.",
-      "palette": ["#f3ecdc", "#3d6b35", "#b3261e", "#5a5a5a"],
-      "materials": ["cream plates", "sepia hairlines"],
-      "viewport": "A room's life cycle as plates on one baseline.",
-      "case": "Fuses poorly: editorial pacing is too slow for a busy counter.",
-      "risk": "Reads like a book, not a tool.",
-      "kept": "A room tile keeps one size and baseline everywhere.",
-      "hero": "https://impeccable.style/worlds/cards/editorial-sequence-montage-botanical-folio-season-hero.webp"
-    },
-    {
-      "id": "exposure-record",
-      "kind": "challenger",
-      "catalogId": "operate-b-exposure-record-zone-sheets",
-      "label": "Exposure Record",
-      "verdict": "declined",
-      "lineage": "darkroom printing records",
-      "thesis": "Translucent sheets with hatch density as state.",
-      "palette": ["#e8e8e8", "#222222", "#c2187a"],
-      "materials": ["tracing sheets", "hatching"],
-      "viewport": "Stacked sheets of rooms with hatch-coded load.",
-      "case": "Fuses poorly: nobody at a hotel knows darkroom notation.",
-      "risk": "Obscure and grey.",
-      "kept": "States readable without colour, via edge patterns.",
-      "hero": "https://impeccable.style/worlds/cards/operate-b-exposure-record-zone-sheets-hero.webp"
-    }
-  ],
-  "reroll": {"registers": ["safer", "bolder"]},
-  "buildPath": {"value": "code"},
-  "canon": true,
-  "canonCard": {
-    "kind": "canon",
-    "label": "The category standard",
-    "thesis": "A clean hotel admin dashboard: white cards, grey sidebar, blue accent, status badges.",
-    "palette": ["#ffffff", "#f4f5f7", "#111827", "#2563eb"],
-    "materials": ["clean grid", "status badges", "data tables"],
-    "viewport": "Sidebar navigation, KPI cards on top, room table with coloured status badges below.",
-    "risk": "Indistinguishable from every other hotel admin by design.",
-    "html": ".impeccable/mocks/decision/canon.html"
-  },
-  "steer": true
+    "steer": true
 }

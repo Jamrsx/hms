@@ -1,21 +1,16 @@
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, Menu, Search } from 'lucide-react';
-import AppLogo from '@/components/app-logo';
-import AppLogoIcon from '@/components/app-logo-icon';
+import { ChevronDown, Menu } from 'lucide-react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { DutyStrip } from '@/components/hms/duty-strip';
+import { NotificationBell } from '@/components/hms/notification-bell';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    NavigationMenu,
-    NavigationMenuItem,
-    NavigationMenuList,
-    navigationMenuTriggerStyle,
-} from '@/components/ui/navigation-menu';
 import {
     Sheet,
     SheetContent,
@@ -23,226 +18,296 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
+import { ROLE_LABELS } from '@/lib/hms';
 import { cn, toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
-import type { BreadcrumbItem, NavItem } from '@/types';
+import { index as attendanceIndex } from '@/routes/attendance';
+import { index as housekeepingIndex } from '@/routes/housekeeping';
+import { index as inspectionsIndex } from '@/routes/inspections';
+import { index as problemsIndex } from '@/routes/problems';
+import { index as recordsIndex } from '@/routes/records';
+import { index as requestsIndex } from '@/routes/requests';
+import { index as roomsIndex } from '@/routes/rooms';
+import { edit as setupHotel } from '@/routes/setup/hotel';
+import { index as setupRooms } from '@/routes/setup/rooms';
+import { index as staffIndex } from '@/routes/staff';
+import { index as teamIndex } from '@/routes/team';
+import type { BreadcrumbItem, Role } from '@/types';
+
+type Href = NonNullable<InertiaLinkProps['href']>;
+
+type NavLink = { title: string; href: Href };
+
+type NavGroup = { title: string; items: NavLink[] };
+
+type NavEntry = NavLink | NavGroup;
+
+function navFor(role: Role | undefined): NavEntry[] {
+    if (role === 'supervisor') {
+        return [
+            { title: 'Team', href: teamIndex() },
+            { title: 'Rooms', href: roomsIndex() },
+            { title: 'Inspections', href: inspectionsIndex() },
+            { title: 'Problems', href: problemsIndex() },
+            { title: 'Requests', href: requestsIndex() },
+            { title: 'My housekeepers', href: staffIndex() },
+            { title: 'Attendance', href: attendanceIndex() },
+        ];
+    }
+
+    return [
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'Rooms', href: roomsIndex() },
+        { title: 'Housekeeping', href: housekeepingIndex() },
+        { title: 'Problems', href: problemsIndex() },
+        { title: 'Requests', href: requestsIndex() },
+        { title: 'Records', href: recordsIndex() },
+        {
+            title: 'Setup',
+            items: [
+                { title: 'Floors & rooms', href: setupRooms() },
+                { title: 'Staff', href: staffIndex() },
+                { title: 'Attendance', href: attendanceIndex() },
+                { title: 'Hotel', href: setupHotel() },
+            ],
+        },
+    ];
+}
+
+const isGroup = (entry: NavEntry): entry is NavGroup => 'items' in entry;
+
+/** Setup pages share one prefix; the group is active on any of them. */
+const groupPrefixes = ['/setup', '/staff', '/attendance'];
 
 type Props = {
     breadcrumbs?: BreadcrumbItem[];
 };
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const rightNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
-
-const activeItemStyles =
-    'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
-
 export function AppHeader({ breadcrumbs = [] }: Props) {
-    const page = usePage();
-    const { auth } = page.props;
+    const { auth, hotel } = usePage().props;
+    const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const getInitials = useInitials();
-    const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
+    const entries = navFor(auth.user.role);
+    const roleLabel = auth.user.role ? ROLE_LABELS[auth.user.role] : '';
+
+    const linkActive = (href: Href) => {
+        const path = toUrl(href);
+
+        return isCurrentUrl(href) || currentUrl.startsWith(`${path}/`);
+    };
+
+    const groupActive = (group: NavGroup) =>
+        group.items.some((item) => linkActive(item.href)) ||
+        groupPrefixes.some((prefix) => currentUrl.startsWith(prefix));
 
     return (
         <>
-            <div className="border-b border-sidebar-border/80">
-                <div className="mx-auto flex h-16 items-center px-4 md:max-w-7xl">
-                    {/* Mobile Menu */}
-                    <div className="lg:hidden">
-                        <Sheet>
-                            <SheetTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="mr-2 h-[34px] w-[34px]"
-                                >
-                                    <Menu className="h-5 w-5" />
-                                </Button>
-                            </SheetTrigger>
-                            <SheetContent
-                                side="left"
-                                className="flex h-full w-64 flex-col items-stretch justify-between bg-sidebar"
-                            >
-                                <SheetTitle className="sr-only">
-                                    Navigation menu
-                                </SheetTitle>
-                                <SheetHeader className="flex justify-start text-left">
-                                    <AppLogoIcon className="h-6 w-6 fill-current text-black dark:text-white" />
-                                </SheetHeader>
-                                <div className="flex h-full flex-1 flex-col space-y-4 p-4">
-                                    <div className="flex h-full flex-col justify-between text-sm">
-                                        <div className="flex flex-col space-y-4">
-                                            {mainNavItems.map((item) => (
-                                                <Link
-                                                    key={item.title}
-                                                    href={item.href}
-                                                    className="flex items-center space-x-2 font-medium"
-                                                >
-                                                    {item.icon && (
-                                                        <item.icon className="h-5 w-5" />
-                                                    )}
-                                                    <span>{item.title}</span>
-                                                </Link>
-                                            ))}
-                                        </div>
-
-                                        <div className="flex flex-col space-y-4">
-                                            {rightNavItems.map((item) => (
-                                                <a
-                                                    key={item.title}
-                                                    href={toUrl(item.href)}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex items-center space-x-2 font-medium"
-                                                >
-                                                    {item.icon && (
-                                                        <item.icon className="h-5 w-5" />
-                                                    )}
-                                                    <span>{item.title}</span>
-                                                </a>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            </SheetContent>
-                        </Sheet>
-                    </div>
-
-                    <Link
-                        href={dashboard()}
-                        prefetch
-                        className="flex items-center space-x-2"
-                    >
-                        <AppLogo />
-                    </Link>
-
-                    {/* Desktop Navigation */}
-                    <div className="ml-6 hidden h-full items-center space-x-6 lg:flex">
-                        <NavigationMenu className="flex h-full items-stretch">
-                            <NavigationMenuList className="flex h-full items-stretch space-x-2">
-                                {mainNavItems.map((item, index) => (
-                                    <NavigationMenuItem
-                                        key={index}
-                                        className="relative flex h-full items-center"
-                                    >
-                                        <Link
-                                            href={item.href}
-                                            className={cn(
-                                                navigationMenuTriggerStyle(),
-                                                whenCurrentUrl(
-                                                    item.href,
-                                                    activeItemStyles,
-                                                ),
-                                                'h-9 cursor-pointer px-3',
-                                            )}
-                                        >
-                                            {item.icon && (
-                                                <item.icon className="mr-2 h-4 w-4" />
-                                            )}
-                                            {item.title}
-                                        </Link>
-                                        {isCurrentUrl(item.href) && (
-                                            <div className="absolute bottom-0 left-0 h-0.5 w-full translate-y-px bg-black dark:bg-white"></div>
-                                        )}
-                                    </NavigationMenuItem>
-                                ))}
-                            </NavigationMenuList>
-                        </NavigationMenu>
-                    </div>
-
-                    <div className="ml-auto flex items-center space-x-2">
-                        <div className="relative flex items-center space-x-1">
+            <header className="bg-hms-walnut text-hms-shell-ink hms-on-walnut">
+                <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center gap-2 px-4 md:px-7">
+                    <Sheet>
+                        <SheetTrigger asChild>
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="group h-9 w-9 cursor-pointer"
+                                className="-ml-2 size-11 text-hms-shell-ink hover:bg-white/10 hover:text-white xl:hidden"
+                                aria-label="Open navigation"
                             >
-                                <Search className="!size-5 opacity-80 group-hover:opacity-100" />
+                                <Menu className="size-5" />
                             </Button>
-                            <div className="ml-1 hidden gap-1 lg:flex">
-                                {rightNavItems.map((item) => (
-                                    <Tooltip key={item.title}>
-                                        <TooltipTrigger>
-                                            <a
-                                                href={toUrl(item.href)}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="group inline-flex h-9 w-9 items-center justify-center rounded-md bg-transparent p-0 text-sm font-medium text-accent-foreground ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                        </SheetTrigger>
+                        <SheetContent
+                            side="left"
+                            className="w-72 gap-0 bg-hms-walnut p-0 text-hms-shell-ink hms-on-walnut"
+                        >
+                            <SheetHeader className="border-b border-white/10 px-5 py-4 text-left">
+                                <SheetTitle className="text-base font-semibold text-hms-shell-ink">
+                                    {hotel.name}
+                                </SheetTitle>
+                            </SheetHeader>
+                            <nav
+                                aria-label="Main"
+                                className="flex flex-col gap-1 overflow-y-auto p-3"
+                            >
+                                {entries.map((entry) =>
+                                    isGroup(entry) ? (
+                                        <div
+                                            key={entry.title}
+                                            className="mt-3 flex flex-col gap-1"
+                                        >
+                                            <p className="px-3 pb-1 text-xs font-semibold tracking-[0.06em] text-hms-shell-muted uppercase">
+                                                {entry.title}
+                                            </p>
+                                            {entry.items.map((item) => (
+                                                <MobileLink
+                                                    key={item.title}
+                                                    item={item}
+                                                    active={linkActive(
+                                                        item.href,
+                                                    )}
+                                                />
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <MobileLink
+                                            key={entry.title}
+                                            item={entry}
+                                            active={linkActive(entry.href)}
+                                        />
+                                    ),
+                                )}
+                            </nav>
+                        </SheetContent>
+                    </Sheet>
+
+                    <Link
+                        href={
+                            auth.user.role === 'supervisor'
+                                ? teamIndex()
+                                : dashboard()
+                        }
+                        prefetch
+                        className="mr-4 truncate text-[15px] font-bold text-hms-shell-ink"
+                    >
+                        {hotel.name}
+                    </Link>
+
+                    <nav
+                        aria-label="Main"
+                        className="hidden h-full items-stretch gap-1 xl:flex"
+                    >
+                        {entries.map((entry) =>
+                            isGroup(entry) ? (
+                                <DropdownMenu key={entry.title}>
+                                    <DropdownMenuTrigger
+                                        className={cn(
+                                            navItemClass(groupActive(entry)),
+                                            'cursor-pointer gap-1',
+                                        )}
+                                    >
+                                        {entry.title}
+                                        <ChevronDown
+                                            className="size-3.5 opacity-80"
+                                            aria-hidden="true"
+                                        />
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent
+                                        align="start"
+                                        className="w-48"
+                                    >
+                                        {entry.items.map((item) => (
+                                            <DropdownMenuItem
+                                                key={item.title}
+                                                asChild
                                             >
-                                                <span className="sr-only">
+                                                <Link
+                                                    href={item.href}
+                                                    className={cn(
+                                                        'w-full cursor-pointer',
+                                                        linkActive(item.href) &&
+                                                            'font-semibold',
+                                                    )}
+                                                    aria-current={
+                                                        linkActive(item.href)
+                                                            ? 'page'
+                                                            : undefined
+                                                    }
+                                                >
                                                     {item.title}
-                                                </span>
-                                                {item.icon && (
-                                                    <item.icon className="size-5 opacity-80 group-hover:opacity-100" />
-                                                )}
-                                            </a>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>{item.title}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                ))}
-                            </div>
-                        </div>
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            ) : (
+                                <Link
+                                    key={entry.title}
+                                    href={entry.href}
+                                    className={navItemClass(
+                                        linkActive(entry.href),
+                                    )}
+                                    aria-current={
+                                        linkActive(entry.href)
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                >
+                                    {entry.title}
+                                </Link>
+                            ),
+                        )}
+                    </nav>
+
+                    <div className="ml-auto flex items-center gap-1">
+                        <NotificationBell className="h-11 min-w-11 text-hms-shell-ink hover:bg-white/10 hover:text-white" />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
                                     variant="ghost"
-                                    className="size-10 rounded-full p-1"
+                                    className="h-11 gap-2 px-2 text-hms-shell-ink hover:bg-white/10 hover:text-white"
+                                    data-test="user-menu"
                                 >
-                                    <Avatar className="size-8 overflow-hidden rounded-full">
-                                        <AvatarImage
-                                            src={auth.user?.avatar}
-                                            alt={auth.user?.name}
-                                        />
-                                        <AvatarFallback className="rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">
-                                            {getInitials(auth.user?.name ?? '')}
-                                        </AvatarFallback>
-                                    </Avatar>
+                                    <span className="flex size-7 items-center justify-center rounded-full bg-hms-brass text-xs font-bold text-hms-walnut">
+                                        {getInitials(auth.user.name)}
+                                    </span>
+                                    <span className="hidden text-left text-sm leading-tight md:block">
+                                        <span className="block font-semibold">
+                                            {auth.user.name}
+                                        </span>
+                                        <span className="block text-xs text-hms-shell-muted">
+                                            {roleLabel}
+                                        </span>
+                                    </span>
+                                    <ChevronDown
+                                        className="hidden size-3.5 opacity-80 md:block"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent className="w-56" align="end">
-                                {auth.user && (
-                                    <UserMenuContent user={auth.user} />
-                                )}
+                                <UserMenuContent user={auth.user} />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
                 </div>
-            </div>
+            </header>
+            <DutyStrip />
             {breadcrumbs.length > 1 && (
-                <div className="flex w-full border-b border-sidebar-border/70">
-                    <div className="mx-auto flex h-12 w-full items-center justify-start px-4 text-neutral-500 md:max-w-7xl">
+                <div className="border-b border-border">
+                    <div className="mx-auto flex h-11 w-full max-w-[1600px] items-center px-4 text-muted-foreground md:px-7">
                         <Breadcrumbs breadcrumbs={breadcrumbs} />
                     </div>
                 </div>
             )}
         </>
+    );
+}
+
+function navItemClass(active: boolean): string {
+    return cn(
+        'relative inline-flex items-center px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hms-brass focus-visible:outline-solid',
+        "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:content-['']",
+        active
+            ? 'font-semibold text-white after:bg-hms-brass'
+            : 'text-hms-shell-muted hover:text-white',
+    );
+}
+
+function MobileLink({ item, active }: { item: NavLink; active: boolean }) {
+    return (
+        <Link
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+                'flex h-11 items-center rounded-md px-3 text-[15px]',
+                active
+                    ? 'bg-white/10 font-semibold text-white'
+                    : 'text-hms-shell-muted hover:bg-white/5 hover:text-white',
+            )}
+        >
+            {item.title}
+        </Link>
     );
 }

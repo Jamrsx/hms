@@ -1,19 +1,18 @@
+import type { SharedPageProps } from '@inertiajs/core';
 import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { pageTitle, setHotelTimeZone } from '@/lib/hms';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
-
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title, { props }) =>
+        pageTitle(title, (props as Partial<SharedPageProps>).hotel?.name),
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
-                return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
@@ -23,7 +22,9 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
+        setHotelTimeZone(page.props.hotel?.timezone);
+
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
@@ -36,5 +37,5 @@ void createInertiaApp({
     },
 });
 
-// This will set light / dark mode on load...
+// Light theme only, whatever the device or an older saved choice says.
 initializeTheme();

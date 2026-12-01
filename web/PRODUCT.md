@@ -36,6 +36,7 @@ Front Office and housekeeping work one loop with two-way communication: a checko
 ## Capabilities and Constraints
 
 First version includes:
+
 - Room problem reports: a housekeeper photographs a damaged or missing item and submits it to the housekeeping department; Front Office sees that the room has a problem. A problem can set the room Out of Order until resolved.
 - Estimated room completion time: the housekeeper sets when they expect to finish; Front Office sees it on the room so they can inform a waiting guest.
 - Urgent room priority: Front Office sends an urgent request for a room when a guest is waiting; it jumps to the top of the housekeeper's queue and is flagged.

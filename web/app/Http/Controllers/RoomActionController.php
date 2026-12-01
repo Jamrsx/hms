@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Requests\DutyRouter;
+use App\Actions\Rooms\RoomWorkflow;
+use App\Enums\RoomStatus;
+use App\Http\Controllers\Concerns\EnsuresRoomIsCurrent;
+use App\Http\Requests\Rooms\AssignRoomsRequest;
+use App\Models\Room;
+use App\Models\User;
+use App\Notifications\RoomUrgent;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\Rule;
+
+/**
+ * Room-level actions: occupancy, urgent, Out of order and assigning rooms to housekeepers.
+ */
+class RoomActionController extends Controller
+{
+    use EnsuresRoomIsCurrent;
+
+    public function __construct(private RoomWorkflow $workflow, private DutyRouter $router) {}
+
+    public function occupied(Request $request, Room $room): RedirectResponse
+    {
+        Gate::authorize('markOccupied', Room::class);
+        $this->ensureCurrent($room, $this->expectedStatus($request));
+
+        $this->workflow->markOccupied($room, $request->user());
+
+        return back();
+    }
+
+    public function checkedOut(Request $request, Room $room): RedirectResponse
+    {
+        Gate::authorize('checkOut', Room::class);
+        $this->ensureCurrent($room, $this->expectedStatus($request));
+
+        $this->workflow->checkOut($room, $request->user());
+
+        return back();
+    }
+
+    public function urgent(Request $request, Room $room): RedirectResponse
+    {
+        Gate::authorize('setUrgent', Room::class);
+        $validated = $request->validate([
+            'expected_status' => ['required', Rule::enum(RoomStatus::class)],
+            'urgent' => ['required', 'boolean'],
+        ]);
+        $this->ensureCurrent($room, $validated['expected_status']);
+
+        if (! $request->boolean('urgent')) {
+            $this->workflow->clearUrgent($room, $request->user());
+
+            return back();
+        }
+
+        $wasUrgent = $room->is_urgent;
+        $room = $this->workflow->raiseUrgent($room, $request->user());
+
+        if (! $wasUrgent) {
+            Notification::send($this->urgentRecipients($room), new RoomUrgent($room, $request->user()->name));
+        }
+
+        return back();
+    }
+
+    public function setOutOfOrder(Request $request, Room $room): RedirectResponse
+    {
+        Gate::authorize('setOutOfOrder', Room::class);
+        $validated = $request->validate([
+            'expected_status' => ['required', Rule::enum(RoomStatus::class)],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $this->ensureCurrent($room, $validated['expected_status']);
+
+        $this->workflow->setOutOfOrder($room, $request->user(), $validated['note'] ?? null);
+
+        return back();
+    }
+
+    public function clearOutOfOrder(Request $request, Room $room): RedirectResponse
+    {
+        Gate::authorize('clearOutOfOrder', Room::class);
+        $validated = $request->validate([
+            'expected_status' => ['required', Rule::enum(RoomStatus::class)],
+            'to' => ['required', Rule::in([RoomStatus::Dirty->value, RoomStatus::Ready->value])],
+        ]);
+        $this->ensureCurrent($room, $validated['expected_status']);
+
+        $this->workflow->clearOutOfOrder($room, $request->user(), RoomStatus::from($validated['to']));
+
+        return back();
+    }
+
+    /**
+     * Assigns every given room to the housekeeper, or none of them if any room cannot be assigned.
+     */
+    public function assign(AssignRoomsRequest $request): RedirectResponse
+    {
+        $housekeeper = $request->housekeeper();
+        $expected = $request->validated('expected_status');
+        $rooms = Room::query()->whereKey($request->validated('room_ids'))->orderBy('id')->get();
+
+        DB::transaction(function () use ($rooms, $expected, $housekeeper, $request) {
+            foreach ($rooms as $room) {
+                $this->ensureCurrent($room, $expected[$room->id]);
+                $this->workflow->assign($room, $housekeeper, $request->user(), $request->taskType());
+            }
+        });
+
+        return back();
+    }
+
+    public function unassign(Request $request, Room $room): RedirectResponse
+    {
+        Gate::authorize('unassign', Room::class);
+        $validated = $request->validate([
+            'expected_status' => ['required', Rule::enum(RoomStatus::class)],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $this->ensureCurrent($room, $validated['expected_status']);
+
+        $this->workflow->unassign($room, $request->user(), $validated['note'] ?? null);
+
+        return back();
+    }
+
+    private function expectedStatus(Request $request): string
+    {
+        return $request->validate([
+            'expected_status' => ['required', Rule::enum(RoomStatus::class)],
+        ])['expected_status'];
+    }
+
+    /**
+     * The open task's housekeeper (if any) plus whoever is on duty for housekeeping, without duplicates.
+     *
+     * @return Collection<int, User>
+     */
+    private function urgentRecipients(Room $room): Collection
+    {
+        $housekeeper = $room->openTask()->with('housekeeper')->first()?->housekeeper;
+
+        return collect([$housekeeper])
+            ->merge($this->router->housekeepingRecipients())
+            ->filter(fn (?User $user) => $user !== null && $user->is_active)
+            ->unique('id')
+            ->values();
+    }
+}
