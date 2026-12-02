@@ -1,16 +1,27 @@
 package com.mobile
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import android.provider.MediaStore
 import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.FileProvider
+import com.facebook.react.bridge.BaseActivityEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.mobile.specs.NativeHmsDeviceSpec
 import java.io.File
 import java.net.HttpURLConnection
@@ -27,7 +38,39 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
 
   private val worker = Executors.newSingleThreadExecutor()
 
+  private var photoPromise: Promise? = null
+
+  private val photoListener =
+      object : BaseActivityEventListener() {
+        override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+          if (requestCode != REQUEST_PHOTO) return
+          val promise = photoPromise ?: return
+          photoPromise = null
+
+          if (resultCode != Activity.RESULT_OK) {
+            rawPhoto().delete()
+            promise.resolve(null)
+            return
+          }
+
+          worker.execute {
+            try {
+              promise.resolve("file://" + shrink(rawPhoto()).absolutePath)
+            } catch (e: Exception) {
+              promise.reject("photo", "The photo could not be saved. Take it again.")
+            } finally {
+              rawPhoto().delete()
+            }
+          }
+        }
+      }
+
+  init {
+    context.addActivityEventListener(photoListener)
+  }
+
   override fun invalidate() {
+    context.removeActivityEventListener(photoListener)
     worker.shutdown()
     super.invalidate()
   }
@@ -104,6 +147,92 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
     }
   }
 
+  // QR codes and photos
+
+  override fun scanQr(promise: Promise) {
+    val activity = context.currentActivity
+    if (activity == null) {
+      promise.reject("scan", "The scanner could not open. Try again.")
+      return
+    }
+
+    val options =
+        GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .enableAutoZoom()
+            .build()
+
+    GmsBarcodeScanning.getClient(activity, options)
+        .startScan()
+        .addOnSuccessListener { promise.resolve(it.rawValue) }
+        .addOnCanceledListener { promise.resolve(null) }
+        .addOnFailureListener {
+          promise.reject("scan", "The scanner could not open. Connect to the internet once, then try again.")
+        }
+  }
+
+  override fun takePhoto(promise: Promise) {
+    val activity = context.currentActivity
+    if (activity == null || photoPromise != null) {
+      promise.reject("photo", "The camera could not open. Try again.")
+      return
+    }
+
+    val output = FileProvider.getUriForFile(context, "${context.packageName}.updates", rawPhoto())
+    val intent =
+        Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+            .putExtra(MediaStore.EXTRA_OUTPUT, output)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    try {
+      photoPromise = promise
+      activity.startActivityForResult(intent, REQUEST_PHOTO)
+    } catch (e: ActivityNotFoundException) {
+      photoPromise = null
+      promise.reject("photo", "This device has no camera app.")
+    }
+  }
+
+  override fun clearPhotos(promise: Promise) {
+    worker.execute {
+      photoFolder().listFiles()?.forEach { it.delete() }
+      promise.resolve(null)
+    }
+  }
+
+  private fun photoFolder(): File = File(context.cacheDir, "photos").apply { mkdirs() }
+
+  private fun rawPhoto(): File = File(photoFolder(), "camera.jpg")
+
+  /** Makes the photo upright and at most 1600 pixels on its longest side, so uploads stay small. */
+  private fun shrink(raw: File): File {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(raw.absolutePath, bounds)
+    check(bounds.outWidth > 0 && bounds.outHeight > 0)
+
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_PHOTO_SIDE) sample *= 2
+    val decoded =
+        BitmapFactory.decodeFile(raw.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+
+    val matrix = Matrix()
+    val scale = MAX_PHOTO_SIDE.toFloat() / maxOf(decoded.width, decoded.height)
+    if (scale < 1f) matrix.postScale(scale, scale)
+    when (ExifInterface(raw.absolutePath)
+        .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+      ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+      ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+      ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+    }
+    val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+
+    val file = File(photoFolder(), "photo-${System.currentTimeMillis()}.jpg")
+    file.outputStream().use { upright.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+    if (upright !== decoded) upright.recycle()
+    decoded.recycle()
+    return file
+  }
+
   // App updates
 
   override fun installUpdate(url: String, sha256: String, promise: Promise) {
@@ -178,6 +307,8 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
 
   companion object {
     const val NAME = "HmsDevice"
+    private const val REQUEST_PHOTO = 4801
+    private const val MAX_PHOTO_SIDE = 1600
     private const val KEY_ALIAS = "hms_secrets"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val RELEASES_URL = "https://github.com/Jamrsx/hms-releases/releases/download/"

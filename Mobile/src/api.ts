@@ -1,5 +1,6 @@
 const API_URL = 'https://hms.nexiodev.site/api';
 const TIMEOUT_MS = 20000;
+const UPLOAD_TIMEOUT_MS = 60000;
 
 export type Profile = {
   user: {
@@ -31,8 +32,12 @@ export async function api<T>(
   { deviceToken, token }: Credentials,
   body?: object,
 ): Promise<T> {
+  const upload = body instanceof FormData;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(
+    () => controller.abort(),
+    upload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS,
+  );
   let status: number;
   let data: any;
 
@@ -41,11 +46,11 @@ export async function api<T>(
       method,
       headers: {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        ...(upload ? {} : { 'Content-Type': 'application/json' }),
         ...(deviceToken ? { 'X-Device-Token': deviceToken } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: upload ? body : body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
     status = response.status;

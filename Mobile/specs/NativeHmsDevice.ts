@@ -10,6 +10,13 @@ export interface Spec extends TurboModule {
   setSecret(key: string, value: string): Promise<void>;
   removeSecret(key: string): Promise<void>;
 
+  // Opens Google's QR scanner. Resolves with the code's text, or null if cancelled.
+  scanQr(): Promise<string | null>;
+  // Opens the camera. Resolves with a smaller JPEG's file:// URI, or null if cancelled.
+  takePhoto(): Promise<string | null>;
+  // Deletes the photos this app saved on the device.
+  clearPhotos(): Promise<void>;
+
   // Downloads a release APK, checks its SHA-256, then opens Android's installer.
   installUpdate(url: string, sha256: string): Promise<void>;
 }

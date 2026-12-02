@@ -11,6 +11,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import HmsDevice from './specs/NativeHmsDevice';
 import { api, ApiError } from './src/api';
+import { Rooms } from './src/cleaning';
 import type { Credentials, Profile } from './src/api';
 import {
   HomeScreen,
@@ -35,6 +36,7 @@ export default function App() {
 
   const signOut = useCallback(async () => {
     await HmsDevice.removeSecret('token');
+    await HmsDevice.clearPhotos();
     setProfile(null);
     setCredentials(current => ({ deviceToken: current?.deviceToken }));
   }, []);
@@ -266,7 +268,7 @@ export default function App() {
       />
     );
   } else {
-    screen = (
+    const home = (
       <HomeScreen
         busy={busy}
         profile={profile}
@@ -274,6 +276,19 @@ export default function App() {
         onTimeOut={() => leave('shift/time-out')}
         onLogout={() => leave('logout')}
       />
+    );
+
+    screen = profile.timed_in_at ? (
+      <Rooms
+        busy={busy}
+        credentials={credentials}
+        run={run}
+        timeZone={profile.hotel.timezone}
+      >
+        {home}
+      </Rooms>
+    ) : (
+      home
     );
   }
 

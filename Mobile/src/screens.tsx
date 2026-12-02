@@ -157,7 +157,7 @@ export function HomeScreen({
       </Text>
       <Text style={styles.body}>
         {timedIn
-          ? 'You can now be assigned rooms. Rooms will appear here in the next version.'
+          ? 'You can now be assigned rooms. Your rooms are listed below.'
           : 'Time in so you can be assigned rooms.'}
       </Text>
       {timedIn ? (
