@@ -28,8 +28,9 @@ class RoomController extends Controller
         return Inertia::render('setup/rooms', [
             'rooms' => Room::query()
                 ->with(['floor:id,name', 'category:id,name'])
-                ->orderBy('number')
                 ->get()
+                ->sortBy('number', SORT_NATURAL)
+                ->values()
                 ->map(fn (Room $room) => [
                     'id' => $room->id,
                     'number' => $room->number,

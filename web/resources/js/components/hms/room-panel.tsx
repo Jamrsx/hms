@@ -1,12 +1,12 @@
-import { router, usePage } from '@inertiajs/react';
-import { ImageOff, TriangleAlert } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
-import InputError from '@/components/input-error';
-import type { RoomOptions, RoomValues } from '@/components/hms/room-fields';
-import { RoomFields } from '@/components/hms/room-fields';
-import { StatusFob } from '@/components/hms/status-fob';
-import { Button } from '@/components/ui/button';
+import { router, usePage } from "@inertiajs/react";
+import { ImageOff, TriangleAlert } from "lucide-react";
+import type { FormEvent, ReactNode } from "react";
+import { useEffect, useState } from "react";
+import InputError from "@/components/input-error";
+import type { RoomOptions, RoomValues } from "@/components/hms/room-fields";
+import { RoomFields } from "@/components/hms/room-fields";
+import { StatusFob } from "@/components/hms/status-fob";
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -14,16 +14,16 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
     Sheet,
     SheetContent,
     SheetDescription,
     SheetHeader,
     SheetTitle,
-} from '@/components/ui/sheet';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
     BOARD_PROPS,
     etaFromClock,
@@ -31,10 +31,10 @@ import {
     formatEta,
     formatStamp,
     ROOM_STATUS_META,
-} from '@/lib/hms';
-import { fieldClass, fileFieldClass } from '@/lib/styles';
-import { cn } from '@/lib/utils';
-import { store as storeProblem } from '@/routes/problems';
+} from "@/lib/hms";
+import { fieldClass, fileFieldClass } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+import { store as storeProblem } from "@/routes/problems";
 import {
     assign,
     checkedOut,
@@ -42,11 +42,11 @@ import {
     unassign,
     update as updateRoom,
     urgent,
-} from '@/routes/rooms';
+} from "@/routes/rooms";
 import {
     clear as clearOutOfOrder,
     set as setOutOfOrder,
-} from '@/routes/rooms/out-of-order';
+} from "@/routes/rooms/out-of-order";
 import {
     approve,
     eta as updateEta,
@@ -54,21 +54,21 @@ import {
     refuse,
     sendBack,
     start,
-} from '@/routes/tasks';
+} from "@/routes/tasks";
 import type {
     HousekeeperOption,
     RoomCard,
     RoomDetail,
     RoomStatus,
-} from '@/types/hms';
+} from "@/types/hms";
 
 type Errors = Record<string, string | undefined>;
 
 /** The board plus its filters, which list floors and categories made with a room. */
-export const ROOM_EDIT_PROPS = [...BOARD_PROPS, 'options'] as const;
+export const ROOM_EDIT_PROPS = [...BOARD_PROPS, "options"] as const;
 
 type PostOptions = {
-    method?: 'post' | 'put';
+    method?: "post" | "put";
     onSuccess?: () => void;
     onError?: (errors: Errors) => void;
     forceFormData?: boolean;
@@ -85,7 +85,7 @@ export function postAction(
     url: string,
     data: Record<string, unknown>,
     {
-        method = 'post',
+        method = "post",
         onSuccess,
         onError,
         forceFormData,
@@ -112,14 +112,14 @@ export function postAction(
 }
 
 const taskTypeFor = (statuses: RoomStatus[]) =>
-    statuses.every((status) => status === 'occupied')
-        ? 'stay_over'
-        : statuses.some((status) => status === 'occupied')
+    statuses.every((status) => status === "occupied")
+        ? "stay_over"
+        : statuses.some((status) => status === "occupied")
           ? null
-          : 'checkout';
+          : "checkout";
 
 const actionClass =
-    'h-auto min-h-11 justify-center px-4 py-2 text-center whitespace-normal';
+    "h-auto min-h-11 justify-center px-4 py-2 text-center whitespace-normal";
 
 /* ------------------------------------------------------------------------ */
 /* Assign (single room from the panel, or many from supervisor multi-select) */
@@ -128,7 +128,7 @@ const actionClass =
 type AssignDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    rooms: Pick<RoomCard, 'id' | 'number' | 'status'>[];
+    rooms: Pick<RoomCard, "id" | "number" | "status">[];
     housekeepers: HousekeeperOption[];
     currentHousekeeper?: string | null;
     onAssigned?: () => void;
@@ -149,7 +149,7 @@ export function AssignDialog({
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
     const type = taskTypeFor(rooms.map((room) => room.status));
-    const numbers = rooms.map((room) => room.number).join(', ');
+    const numbers = rooms.map((room) => room.number).join(", ");
 
     const close = (next: boolean) => {
         if (!next) {
@@ -200,11 +200,11 @@ export function AssignDialog({
                                 : `Assign ${rooms.length} rooms`}
                         </DialogTitle>
                         <DialogDescription>
-                            {type === 'stay_over'
-                                ? 'Stay-over clean: the guest keeps the room.'
-                                : type === 'checkout'
-                                  ? 'Checkout clean, then inspection.'
-                                  : 'Occupied rooms get a stay-over clean and the rest a checkout clean. Assign them separately.'}
+                            {type === "stay_over"
+                                ? "Stay-over clean: the guest keeps the room."
+                                : type === "checkout"
+                                  ? "Checkout clean, then inspection."
+                                  : "Occupied rooms get a stay-over clean and the rest a checkout clean. Assign them separately."}
                             {rooms.length > 1 && ` Rooms ${numbers}.`}
                         </DialogDescription>
                     </DialogHeader>
@@ -222,10 +222,10 @@ export function AssignDialog({
                                 <label
                                     key={housekeeper.id}
                                     className={cn(
-                                        'flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 text-sm',
+                                        "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 text-sm",
                                         housekeeperId === housekeeper.id
-                                            ? 'border-hms-walnut bg-hms-brass-wash'
-                                            : 'border-border bg-card hover:bg-accent',
+                                            ? "border-hms-walnut bg-hms-brass-wash"
+                                            : "border-border bg-card hover:bg-accent",
                                     )}
                                 >
                                     <input
@@ -322,13 +322,13 @@ function NoteDialog({
     destructive = false,
     onSubmit,
 }: NoteDialogProps) {
-    const [note, setNote] = useState('');
+    const [note, setNote] = useState("");
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
 
     const close = (next: boolean) => {
         if (!next) {
-            setNote('');
+            setNote("");
             setErrors({});
         }
 
@@ -380,10 +380,10 @@ function NoteDialog({
                         </Button>
                         <Button
                             type="submit"
-                            variant={destructive ? 'destructive' : 'default'}
+                            variant={destructive ? "destructive" : "default"}
                             className={actionClass}
                             disabled={
-                                processing || (required && note.trim() === '')
+                                processing || (required && note.trim() === "")
                             }
                         >
                             {submitLabel}
@@ -399,7 +399,7 @@ type SendBackDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** The room as the user saw it when opening the dialog. */
-    room: Pick<RoomCard, 'number' | 'status'>;
+    room: Pick<RoomCard, "number" | "status">;
     taskId: number;
     housekeeper: string;
     reload?: readonly string[];
@@ -459,7 +459,7 @@ function EtaDialog({
     onSubmit,
 }: EtaDialogProps) {
     const [minutes, setMinutes] = useState<number | null>(null);
-    const [clock, setClock] = useState('');
+    const [clock, setClock] = useState("");
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
     const now = new Date();
@@ -473,7 +473,7 @@ function EtaDialog({
     const close = (next: boolean) => {
         if (!next) {
             setMinutes(null);
-            setClock('');
+            setClock("");
             setErrors({});
         }
 
@@ -519,13 +519,13 @@ function EtaDialog({
                                     aria-pressed={minutes === value}
                                     onClick={() => {
                                         setMinutes(value);
-                                        setClock('');
+                                        setClock("");
                                     }}
                                     className={cn(
-                                        'h-11 rounded-md border text-sm font-semibold tabular-nums',
+                                        "h-11 rounded-md border text-sm font-semibold tabular-nums",
                                         minutes === value
-                                            ? 'border-hms-walnut bg-hms-walnut text-primary-foreground'
-                                            : 'border-input bg-card hover:bg-accent',
+                                            ? "border-hms-walnut bg-hms-walnut text-primary-foreground"
+                                            : "border-input bg-card hover:bg-accent",
                                     )}
                                 >
                                     {value} min
@@ -552,7 +552,7 @@ function EtaDialog({
                     >
                         {eta
                             ? `ETA ${formatEta(eta.toISOString(), now)}`
-                            : 'Pick minutes or a time, 5 minutes to 8 hours from now.'}
+                            : "Pick minutes or a time, 5 minutes to 8 hours from now."}
                     </p>
                     <InputError message={errors.eta ?? errors.room} />
                     <DialogFooter>
@@ -591,7 +591,7 @@ function ProblemDialog({
     room,
     housekeeper,
 }: ProblemDialogProps) {
-    const [description, setDescription] = useState('');
+    const [description, setDescription] = useState("");
     const [photos, setPhotos] = useState<File[]>([]);
     const [setOoo, setSetOoo] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
@@ -600,7 +600,7 @@ function ProblemDialog({
 
     const close = (next: boolean) => {
         if (!next) {
-            setDescription('');
+            setDescription("");
             setPhotos([]);
             setSetOoo(false);
             setErrors({});
@@ -612,7 +612,7 @@ function ProblemDialog({
 
     const photoError =
         errors.photos ??
-        Object.entries(errors).find(([key]) => key.startsWith('photos.'))?.[1];
+        Object.entries(errors).find(([key]) => key.startsWith("photos."))?.[1];
 
     return (
         <Dialog open={open} onOpenChange={close}>
@@ -641,7 +641,7 @@ function ProblemDialog({
                 >
                     <DialogHeader>
                         <DialogTitle>
-                            Report a problem in room {room.number} for{' '}
+                            Report a problem in room {room.number} for{" "}
                             {housekeeper.name}
                         </DialogTitle>
                         <DialogDescription>
@@ -714,7 +714,7 @@ function ProblemDialog({
                             className={actionClass}
                             disabled={
                                 processing ||
-                                description.trim() === '' ||
+                                description.trim() === "" ||
                                 photos.length === 0
                             }
                         >
@@ -768,9 +768,9 @@ function EditRoomForm({
     const [values, setValues] = useState<RoomValues>({
         floor: room.floor,
         number: room.number,
-        category: room.category ?? '',
+        category: room.category ?? "",
     });
-    const [notes, setNotes] = useState(room.notes ?? '');
+    const [notes, setNotes] = useState(room.notes ?? "");
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
 
@@ -786,7 +786,7 @@ function EditRoomForm({
             updateRoom.url(room.id),
             { ...values, notes },
             {
-                method: 'put',
+                method: "put",
                 reload: ROOM_EDIT_PROPS,
                 onSuccess: onClose,
                 onError: setErrors,
@@ -852,13 +852,13 @@ function EditRoomForm({
 /* ------------------------------------------------------------------------ */
 
 type DialogName =
-    | 'edit'
-    | 'assign'
-    | 'outOfOrder'
-    | 'sendBack'
-    | 'start'
-    | 'eta'
-    | 'problem'
+    | "edit"
+    | "assign"
+    | "outOfOrder"
+    | "sendBack"
+    | "start"
+    | "eta"
+    | "problem"
     | null;
 
 type Props = {
@@ -882,7 +882,7 @@ function Section({
     className?: string;
 }) {
     return (
-        <section className={cn('border-t px-5 py-5', className)}>
+        <section className={cn("border-t px-5 py-5", className)}>
             <h3 className="mb-3 text-sm font-semibold">{title}</h3>
             {children}
         </section>
@@ -913,11 +913,11 @@ export function RoomPanel({
     const loaded = room !== undefined && (room === null || room.id === roomId);
     const detail = loaded ? room : null;
     const task = detail?.openTask ?? null;
-    const forName = task?.housekeeper.name ?? '';
+    const forName = task?.housekeeper.name ?? "";
     // Dialogs act on the room as it was when the dialog opened, never on a later poll.
     const [seen, setSeen] = useState<RoomDetail | null>(null);
     const seenTask = seen?.openTask ?? null;
-    const seenName = seenTask?.housekeeper.name ?? '';
+    const seenName = seenTask?.housekeeper.name ?? "";
 
     useEffect(() => {
         onDialogChange(dialog !== null);
@@ -965,12 +965,12 @@ export function RoomPanel({
                     <>
                         <SheetHeader className="px-5 pt-5 pr-16">
                             <SheetTitle>
-                                {loaded ? 'Room not found' : 'Loading room'}
+                                {loaded ? "Room not found" : "Loading room"}
                             </SheetTitle>
                             <SheetDescription>
                                 {loaded
-                                    ? 'This room no longer exists.'
-                                    : 'Fetching the latest state.'}
+                                    ? "This room no longer exists."
+                                    : "Fetching the latest state."}
                             </SheetDescription>
                         </SheetHeader>
                         {!loaded && (
@@ -997,14 +997,14 @@ export function RoomPanel({
                                 Room {detail.number}
                             </SheetTitle>
                             <SheetDescription>
-                                {detail.category ?? 'No category'} ·{' '}
+                                {detail.category ?? "No category"} ·{" "}
                                 {detail.floor}
                             </SheetDescription>
                             {detail.can.edit && (
                                 <Button
                                     variant="outline"
-                                    className={cn(actionClass, 'self-start')}
-                                    onClick={() => openDialog('edit')}
+                                    className={cn(actionClass, "self-start")}
+                                    onClick={() => openDialog("edit")}
                                 >
                                     Edit details
                                 </Button>
@@ -1023,7 +1023,7 @@ export function RoomPanel({
                         <dl className="px-5 pb-5">
                             <Fact label="State">
                                 {ROOM_STATUS_META[detail.status].label}
-                                {task?.type === 'stay_over' &&
+                                {task?.type === "stay_over" &&
                                     ` · stay-over ${task.status}`}
                             </Fact>
                             {task && (
@@ -1036,13 +1036,13 @@ export function RoomPanel({
                                     {formatEta(detail.etaAt, now)}
                                 </Fact>
                             )}
-                            {task?.startedAt && task.status !== 'assigned' && (
+                            {task?.startedAt && task.status !== "assigned" && (
                                 <Fact label="Started">
                                     {formatStamp(task.startedAt, now)}
                                 </Fact>
                             )}
                             {task?.finishedAt &&
-                                task.status === 'inspection' && (
+                                task.status === "inspection" && (
                                     <Fact label="Finished">
                                         {formatStamp(task.finishedAt, now)}
                                     </Fact>
@@ -1061,7 +1061,7 @@ export function RoomPanel({
                             )}
                             {detail.lastChange && (
                                 <Fact label="Last change">
-                                    {detail.lastChange.by},{' '}
+                                    {detail.lastChange.by},{" "}
                                     {formatAgo(detail.lastChange.at, now)}
                                 </Fact>
                             )}
@@ -1075,67 +1075,96 @@ export function RoomPanel({
                         />
 
                         {detail.can.onBehalf && task && (
-                            <Section title={`On behalf of ${forName}`}>
-                                <p className="mb-3 text-sm text-muted-foreground">
-                                    Until the housekeeper app ships, these are
-                                    recorded as done by you for {forName}.
-                                </p>
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                    {task.status === 'assigned' && (
-                                        <Button
-                                            className={actionClass}
-                                            onClick={() => openDialog('start')}
+                            <Section title="Supervisor override">
+                                {/* Closed by default: the app is the normal way, with photos. */}
+                                <details className="group rounded-md border bg-card">
+                                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                                        {forName} can't use the app?
+                                        <span
+                                            aria-hidden="true"
+                                            className="text-muted-foreground transition-transform group-open:rotate-90"
                                         >
-                                            Start for {forName}
-                                        </Button>
-                                    )}
-                                    {task.status === 'cleaning' && (
-                                        <>
-                                            <Button
-                                                className={actionClass}
-                                                disabled={processing}
-                                                onClick={() =>
-                                                    act(finish.url(task.id))
-                                                }
-                                            >
-                                                Done for {forName}
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                className={actionClass}
-                                                onClick={() =>
-                                                    openDialog('eta')
-                                                }
-                                            >
-                                                Update ETA for {forName}
-                                            </Button>
-                                        </>
-                                    )}
-                                    {task.type === 'stay_over' &&
-                                        task.status !== 'inspection' && (
-                                            <Button
-                                                variant="outline"
-                                                className={actionClass}
-                                                disabled={processing}
-                                                onClick={() =>
-                                                    act(refuse.url(task.id))
-                                                }
-                                            >
-                                                Refused / DND for {forName}
-                                            </Button>
-                                        )}
-                                    {detail.can.reportProblem && (
-                                        <Button
-                                            variant="outline"
-                                            className={actionClass}
-                                            onClick={() =>
-                                                openDialog('problem')
-                                            }
-                                        >
-                                            Report problem for {forName}
-                                        </Button>
-                                    )}
-                                </div>
+                                            ›
+                                        </span>
+                                    </summary>
+                                    <div className="border-t px-3 py-3">
+                                        <p className="mb-3 text-sm text-muted-foreground">
+                                            {forName} normally does these in the
+                                            app, with photos. Use them only when
+                                            the app can't be used: they are
+                                            recorded as done by you for{" "}
+                                            {forName}, with no photos.
+                                        </p>
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {task.status === "assigned" && (
+                                                <Button
+                                                    className={actionClass}
+                                                    onClick={() =>
+                                                        openDialog("start")
+                                                    }
+                                                >
+                                                    Start for {forName}
+                                                </Button>
+                                            )}
+                                            {task.status === "cleaning" && (
+                                                <>
+                                                    <Button
+                                                        className={actionClass}
+                                                        disabled={processing}
+                                                        onClick={() =>
+                                                            act(
+                                                                finish.url(
+                                                                    task.id,
+                                                                ),
+                                                            )
+                                                        }
+                                                    >
+                                                        Done for {forName}
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        className={actionClass}
+                                                        onClick={() =>
+                                                            openDialog("eta")
+                                                        }
+                                                    >
+                                                        Update ETA for {forName}
+                                                    </Button>
+                                                </>
+                                            )}
+                                            {task.type === "stay_over" &&
+                                                task.status !==
+                                                    "inspection" && (
+                                                    <Button
+                                                        variant="outline"
+                                                        className={actionClass}
+                                                        disabled={processing}
+                                                        onClick={() =>
+                                                            act(
+                                                                refuse.url(
+                                                                    task.id,
+                                                                ),
+                                                            )
+                                                        }
+                                                    >
+                                                        Refused / DND for{" "}
+                                                        {forName}
+                                                    </Button>
+                                                )}
+                                            {detail.can.reportProblem && (
+                                                <Button
+                                                    variant="outline"
+                                                    className={actionClass}
+                                                    onClick={() =>
+                                                        openDialog("problem")
+                                                    }
+                                                >
+                                                    Report problem for {forName}
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </details>
                             </Section>
                         )}
 
@@ -1157,7 +1186,7 @@ export function RoomPanel({
                                                 {problem.reportedBy}
                                                 {problem.onBehalfOf &&
                                                     ` for ${problem.onBehalfOf}`}
-                                                ,{' '}
+                                                ,{" "}
                                                 {formatAgo(
                                                     problem.createdAt,
                                                     now,
@@ -1208,21 +1237,21 @@ export function RoomPanel({
                                             <p className="mt-0.5 text-xs text-muted-foreground">
                                                 {request.from}
                                                 {request.onBehalfOf &&
-                                                    ` for ${request.onBehalfOf}`}{' '}
-                                                to{' '}
+                                                    ` for ${request.onBehalfOf}`}{" "}
+                                                to{" "}
                                                 {request.toSide ===
-                                                'front_office'
-                                                    ? 'Front Office'
-                                                    : 'housekeeping'}
-                                                ,{' '}
+                                                "front_office"
+                                                    ? "Front Office"
+                                                    : "housekeeping"}
+                                                ,{" "}
                                                 {formatAgo(
                                                     request.createdAt,
                                                     now,
-                                                )}{' '}
-                                                ·{' '}
-                                                {request.status === 'open'
-                                                    ? 'Waiting for confirmation'
-                                                    : 'Confirmed'}
+                                                )}{" "}
+                                                ·{" "}
+                                                {request.status === "open"
+                                                    ? "Waiting for confirmation"
+                                                    : "Confirmed"}
                                             </p>
                                         </li>
                                     ))}
@@ -1278,14 +1307,14 @@ export function RoomPanel({
                             <>
                                 {seen.can.edit && (
                                     <EditRoomDialog
-                                        open={dialog === 'edit'}
+                                        open={dialog === "edit"}
                                         onOpenChange={closeDialog}
                                         room={seen}
                                         options={options}
                                     />
                                 )}
                                 <AssignDialog
-                                    open={dialog === 'assign'}
+                                    open={dialog === "assign"}
                                     onOpenChange={closeDialog}
                                     rooms={[seen]}
                                     housekeepers={housekeepers}
@@ -1294,7 +1323,7 @@ export function RoomPanel({
                                     }
                                 />
                                 <NoteDialog
-                                    open={dialog === 'outOfOrder'}
+                                    open={dialog === "outOfOrder"}
                                     onOpenChange={closeDialog}
                                     title={`Set room ${seen.number} Out of order`}
                                     description="Any cleaning work on the room is cancelled. Only Front Office can return it to service."
@@ -1316,14 +1345,14 @@ export function RoomPanel({
                                 {seenTask && (
                                     <>
                                         <SendBackDialog
-                                            open={dialog === 'sendBack'}
+                                            open={dialog === "sendBack"}
                                             onOpenChange={closeDialog}
                                             room={seen}
                                             taskId={seenTask.id}
                                             housekeeper={seenName}
                                         />
                                         <EtaDialog
-                                            open={dialog === 'start'}
+                                            open={dialog === "start"}
                                             onOpenChange={closeDialog}
                                             title={`Start room ${seen.number} for ${seenName}`}
                                             submitLabel={`Start for ${seenName}`}
@@ -1346,7 +1375,7 @@ export function RoomPanel({
                                             }
                                         />
                                         <EtaDialog
-                                            open={dialog === 'eta'}
+                                            open={dialog === "eta"}
                                             onOpenChange={closeDialog}
                                             title={`New ETA for room ${seen.number}`}
                                             submitLabel={`Update ETA for ${seenName}`}
@@ -1370,7 +1399,7 @@ export function RoomPanel({
                                         />
                                         {seen.can.onBehalf && (
                                             <ProblemDialog
-                                                open={dialog === 'problem'}
+                                                open={dialog === "problem"}
                                                 onOpenChange={closeDialog}
                                                 room={seen}
                                                 housekeeper={
@@ -1426,7 +1455,7 @@ function RoleActions({
                 key="send-back"
                 variant="outline"
                 className={actionClass}
-                onClick={() => openDialog('sendBack')}
+                onClick={() => openDialog("sendBack")}
             >
                 Send back
             </Button>,
@@ -1463,12 +1492,12 @@ function RoleActions({
         buttons.push(
             <Button
                 key="assign"
-                variant={buttons.length === 0 ? 'default' : 'outline'}
+                variant={buttons.length === 0 ? "default" : "outline"}
                 className={actionClass}
-                onClick={() => openDialog('assign')}
+                onClick={() => openDialog("assign")}
             >
-                {task ? 'Reassign' : 'Assign'}
-                {detail.status === 'occupied' ? ' stay-over' : ''}
+                {task ? "Reassign" : "Assign"}
+                {detail.status === "occupied" ? " stay-over" : ""}
             </Button>,
         );
     }
@@ -1493,7 +1522,7 @@ function RoleActions({
                 <Button
                     key="urgent"
                     variant="outline"
-                    className={cn(actionClass, 'sm:col-span-2')}
+                    className={cn(actionClass, "sm:col-span-2")}
                     disabled={processing}
                     onClick={() =>
                         act(urgent.url(detail.id), { urgent: false })
@@ -1507,7 +1536,7 @@ function RoleActions({
                     variant="outline"
                     className={cn(
                         actionClass,
-                        'border-hms-urgent text-hms-urgent hover:bg-hms-urgent hover:text-white sm:col-span-2',
+                        "border-hms-urgent text-hms-urgent hover:bg-hms-urgent hover:text-white sm:col-span-2",
                     )}
                     disabled={processing}
                     onClick={() => act(urgent.url(detail.id), { urgent: true })}
@@ -1525,7 +1554,7 @@ function RoleActions({
                 className={actionClass}
                 disabled={processing}
                 onClick={() =>
-                    act(clearOutOfOrder.url(detail.id), { to: 'dirty' })
+                    act(clearOutOfOrder.url(detail.id), { to: "dirty" })
                 }
             >
                 Back in service: Dirty
@@ -1536,7 +1565,7 @@ function RoleActions({
                 className={actionClass}
                 disabled={processing}
                 onClick={() =>
-                    act(clearOutOfOrder.url(detail.id), { to: 'ready' })
+                    act(clearOutOfOrder.url(detail.id), { to: "ready" })
                 }
             >
                 Back in service: Ready
@@ -1549,8 +1578,8 @@ function RoleActions({
             <Button
                 key="ooo"
                 variant="ghost"
-                className={cn(actionClass, 'text-destructive')}
-                onClick={() => openDialog('outOfOrder')}
+                className={cn(actionClass, "text-destructive")}
+                onClick={() => openDialog("outOfOrder")}
             >
                 Set Out of order
             </Button>,

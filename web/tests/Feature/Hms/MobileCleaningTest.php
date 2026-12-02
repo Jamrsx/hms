@@ -5,6 +5,7 @@ namespace Tests\Feature\Hms;
 use App\Actions\Rooms\RoomWorkflow;
 use App\Actions\Shifts\ShiftManager;
 use App\Enums\RoomStatus;
+use App\Models\CleaningPhoto;
 use App\Models\Device;
 use App\Models\Room;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class MobileCleaningTest extends TestCase
@@ -70,5 +72,20 @@ class MobileCleaningTest extends TestCase
         $this->assertCount(2, Storage::disk('local')->allFiles("cleaning/{$task->id}"));
 
         $this->actingAs($frontOffice)->get(route('setup.rooms.qr-codes'))->assertOk()->assertSee('Room 101');
+
+        // The reviewer sees the Bed photos side by side and can open them; a housekeeper can't.
+        $this->get(route('inspections.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('rooms.0.review.areas.0.area', 'Bed')
+            ->has('rooms.0.review.areas.0.before', 1)
+            ->has('rooms.0.review.areas.0.after', 1));
+        $photo = CleaningPhoto::query()->firstOrFail();
+        $this->get(route('cleaning-photos.show', $photo))->assertOk();
+        $this->actingAs($housekeeper)->get(route('cleaning-photos.show', $photo))->assertRedirect();
+
+        // After 30 days the photos and their files are gone.
+        $this->travel(31)->days();
+        $this->artisan('hms:prune-cleaning-photos')->assertSuccessful();
+        $this->assertDatabaseCount('cleaning_photos', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles("cleaning/{$task->id}"));
     }
 }

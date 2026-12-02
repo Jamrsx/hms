@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
+use App\Http\Controllers\CleaningPhotoController;
 use App\Http\Controllers\CleaningTaskController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\InspectionController;
@@ -31,6 +32,8 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'role:supervisor'])->get('team', [TeamBoardController::class, 'index'])->name('team.index');
 
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('inspections', [InspectionController::class, 'index'])->name('inspections.index');
+
+Route::middleware(['auth', 'role:front_office,supervisor'])->get('cleaning-photos/{photo}', CleaningPhotoController::class)->name('cleaning-photos.show');
 
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('records', [StatusRecordController::class, 'index'])->name('records.index');
 

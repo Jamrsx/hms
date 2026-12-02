@@ -1,15 +1,15 @@
-export type Role = 'front_office' | 'supervisor' | 'housekeeper';
+export type Role = "front_office" | "supervisor" | "housekeeper";
 
 export type RoomStatus =
-    | 'occupied'
-    | 'dirty'
-    | 'assigned'
-    | 'cleaning'
-    | 'inspection'
-    | 'ready'
-    | 'out_of_order';
+    | "occupied"
+    | "dirty"
+    | "assigned"
+    | "cleaning"
+    | "inspection"
+    | "ready"
+    | "out_of_order";
 
-export type FobEdge = 'solid' | 'dashed' | 'dotted' | 'double' | 'hatched';
+export type FobEdge = "solid" | "dashed" | "dotted" | "double" | "hatched";
 
 export type RoomStatusMeta = {
     label: string;
@@ -34,12 +34,12 @@ export type RoomCard = {
 
 export type BoardFloor = { id: number; name: string; rooms: RoomCard[] };
 
-export type CleaningTaskType = 'checkout' | 'stay_over';
+export type CleaningTaskType = "checkout" | "stay_over";
 
 export type OpenTask = {
     id: number;
     type: CleaningTaskType;
-    status: 'assigned' | 'cleaning' | 'inspection';
+    status: "assigned" | "cleaning" | "inspection";
     housekeeper: { id: number; name: string };
     assignedAt: string;
     startedAt: string | null;
@@ -62,8 +62,8 @@ export type RoomRequest = {
     message: string;
     from: string;
     onBehalfOf: string | null;
-    toSide: 'front_office' | 'housekeeping';
-    status: 'open' | 'confirmed';
+    toSide: "front_office" | "housekeeping";
+    status: "open" | "confirmed";
     createdAt: string;
 };
 
@@ -108,9 +108,20 @@ export type RoomDetail = RoomCard & {
 export type HousekeeperOption = { id: number; name: string };
 
 /** A room waiting for inspection, with the task to approve or send back. */
+export type ReviewPhoto = { id: number; url: string };
+
 export type InspectionRoom = RoomCard & {
     taskId: number;
     taskType: CleaningTaskType;
+    review: {
+        startedAt: string | null;
+        finishedAt: string | null;
+        etaAt: string | null;
+        workedMinutes: number;
+        lateMinutes: number;
+        sentBackBefore: boolean;
+        areas: { area: string; before: ReviewPhoto[]; after: ReviewPhoto[] }[];
+    };
 };
 
 /** A housekeeper's row on the Housekeeping and Team screens. */

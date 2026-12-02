@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\CleaningTaskStatus;
+use App\Models\CleaningPhoto;
 use App\Models\CleaningTask;
 use App\Models\Room;
 use App\Models\User;
@@ -22,7 +23,7 @@ class InspectionQueue
      */
     public function rooms(?User $teamOf = null): array
     {
-        return RoomCards::withOpenProblem(Room::query()->with([...RoomCards::eagerLoads(), 'openTask']))
+        return RoomCards::withOpenProblem(Room::query()->with([...RoomCards::eagerLoads(), 'openTask.photos']))
             ->whereHas('openTask', fn (Builder $task) => $task
                 ->where('status', CleaningTaskStatus::Inspection)
                 ->when($teamOf, fn (Builder $query, User $supervisor) => $query->whereIn(
@@ -37,10 +38,41 @@ class InspectionQueue
     }
 
     /**
-     * @return array{taskId: int, taskType: string}
+     * The task to approve or send back, with what the reviewer checks: time spent, ETA and the photos of this round.
+     *
+     * @return array<string, mixed>
      */
     private function task(CleaningTask $task): array
     {
-        return ['taskId' => $task->id, 'taskType' => $task->type->value];
+        $photos = $task->photos
+            ->filter(fn (CleaningPhoto $photo) => $photo->created_at >= $task->roundStartedAt())
+            ->sortBy('id');
+
+        // One row per area, so the reviewer sees "Bed before" next to "Bed after".
+        $areas = [];
+        foreach ($photos as $photo) {
+            $name = $photo->area ?: 'Room';
+            $key = mb_strtolower($name);
+            $areas[$key] ??= ['area' => $name, 'before' => [], 'after' => []];
+            $areas[$key][$photo->kind][] = ['id' => $photo->id, 'url' => route('cleaning-photos.show', $photo)];
+        }
+
+        $late = $task->eta_at !== null && $task->finished_at !== null && $task->finished_at->greaterThan($task->eta_at)
+            ? (int) $task->eta_at->diffInMinutes($task->finished_at)
+            : 0;
+
+        return [
+            'taskId' => $task->id,
+            'taskType' => $task->type->value,
+            'review' => [
+                'startedAt' => $task->started_at?->toIso8601String(),
+                'finishedAt' => $task->finished_at?->toIso8601String(),
+                'etaAt' => $task->eta_at?->toIso8601String(),
+                'workedMinutes' => intdiv($task->worked_seconds, 60),
+                'lateMinutes' => $late,
+                'sentBackBefore' => $task->send_back_note !== null,
+                'areas' => array_values($areas),
+            ],
+        ];
     }
 }

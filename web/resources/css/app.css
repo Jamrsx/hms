@@ -258,3 +258,49 @@
         text-underline-offset: 0.2em;
     }
 }
+
+/* A room being cleaned: the broom on its status tag sweeps and kicks up dust. */
+@keyframes hms-sweep {
+    0%,
+    100% {
+        transform: rotate(-16deg) translateX(-1px);
+    }
+    50% {
+        transform: rotate(14deg) translateX(1.5px);
+    }
+}
+
+@keyframes hms-dust {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.6);
+    }
+    30% {
+        opacity: 0.7;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-6px, -5px) scale(1.2);
+    }
+}
+
+.hms-broom {
+    transform-origin: 80% 10%;
+    animation: hms-sweep 1.1s ease-in-out infinite;
+}
+
+.hms-dust {
+    opacity: 0;
+    animation: hms-dust 1.1s ease-out infinite;
+}
+
+.hms-dust-late {
+    animation-delay: 0.55s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hms-broom,
+    .hms-dust {
+        animation: none;
+    }
+}
