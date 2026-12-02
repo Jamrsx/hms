@@ -21,6 +21,8 @@ export interface Spec extends TurboModule {
   alert(): void;
   // Keeps the screen on (during a shift) and dims it when idle.
   setScreen(keepOn: boolean, dim: boolean): void;
+  // Turns the screen off to save battery (kiosk: the power button opens the app again).
+  sleepNow(): void;
 
   // Kiosk mode. State is JSON: {owner, on, locked, home}.
   getKioskState(): Promise<string>;
@@ -28,6 +30,7 @@ export interface Spec extends TurboModule {
   startKiosk(): Promise<string>;
   // These check the kiosk password: "ok", "wrong:<tries left>" or "locked:<seconds>".
   exitKiosk(password: string): Promise<string>;
+  // Remove kiosk checks the administrator password instead.
   removeKiosk(password: string): Promise<string>;
   changeKioskPassword(current: string, next: string): Promise<string>;
 

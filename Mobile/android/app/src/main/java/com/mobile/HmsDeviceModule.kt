@@ -281,6 +281,11 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
     }
   }
 
+  override fun sleepNow() {
+    val activity = context.currentActivity ?: return
+    activity.runOnUiThread { Kiosk.sleep(activity) }
+  }
+
   // Kiosk
 
   override fun getKioskState(promise: Promise) {
@@ -308,7 +313,8 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
   /** Each call checks the kiosk password first; the result is "ok", "wrong:<n>" or "locked:<seconds>". */
   override fun exitKiosk(password: String, promise: Promise) = withPassword(password, promise) { Kiosk.exit(it) }
 
-  override fun removeKiosk(password: String, promise: Promise) = withPassword(password, promise) { Kiosk.remove(it) }
+  override fun removeKiosk(password: String, promise: Promise) =
+      withPassword(password, promise, admin = true) { Kiosk.remove(it) }
 
   override fun changeKioskPassword(current: String, next: String, promise: Promise) {
     worker.execute {
@@ -318,10 +324,15 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
     }
   }
 
-  private fun withPassword(password: String, promise: Promise, action: (Activity) -> Unit) {
+  private fun withPassword(
+      password: String,
+      promise: Promise,
+      admin: Boolean = false,
+      action: (Activity) -> Unit,
+  ) {
     val activity = context.currentActivity ?: return promise.reject("kiosk", "Open the app first.")
     worker.execute {
-      val result = Kiosk.check(context, password)
+      val result = if (admin) Kiosk.checkAdmin(context, password) else Kiosk.check(context, password)
       if (result != "ok") {
         promise.resolve(result)
         return@execute

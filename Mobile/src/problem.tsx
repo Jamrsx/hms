@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Image,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -92,67 +93,80 @@ export function ProblemSheet({
           </View>
           <Button title="Cancel" onPress={close} variant="ghost" small />
         </View>
-        <ScrollView contentContainerStyle={local.body}>
-          <Text style={styles.body}>
-            Describe what is wrong, for example a broken lamp or a leaking tap.
-            Front Office and your supervisor will see it.
-          </Text>
-          <View style={local.quick}>
-            {QUICK.map(word => (
-              <Pressable
-                key={word}
-                accessibilityRole="button"
-                onPress={() =>
-                  setDescription(current =>
-                    current ? `${current.trim()} ${word.toLowerCase()}` : word,
-                  )
-                }
-                style={({ pressed }) => [local.chip, pressed && styles.pressed]}
-              >
-                <Text style={local.chipText}>{word}</Text>
-              </Pressable>
-            ))}
+        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+          <ScrollView
+            contentContainerStyle={local.body}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Text style={styles.body}>
+              Describe what is wrong, for example a broken lamp or a leaking
+              tap. Front Office and your supervisor will see it.
+            </Text>
+            <View style={local.quick}>
+              {QUICK.map(word => (
+                <Pressable
+                  key={word}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    setDescription(current =>
+                      current
+                        ? `${current.trim()} ${word.toLowerCase()}`
+                        : word,
+                    )
+                  }
+                  style={({ pressed }) => [
+                    local.chip,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={local.chipText}>{word}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              accessibilityLabel="What is wrong"
+              autoFocus
+              maxLength={1000}
+              multiline
+              onChangeText={setDescription}
+              placeholder="What is wrong, and where?"
+              placeholderTextColor={colors.faint}
+              style={[styles.input, local.input]}
+              value={description}
+            />
+            <Text style={styles.subtitle}>
+              Photos ({photos.length} of {MAX_PHOTOS})
+            </Text>
+            <View style={local.photos}>
+              {photos.map(uri => (
+                <Image key={uri} source={{ uri }} style={local.photo} />
+              ))}
+              {photos.length < MAX_PHOTOS && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Take a photo of the problem"
+                  disabled={busy}
+                  onPress={take}
+                  style={({ pressed }) => [
+                    local.add,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={local.addPlus}>+</Text>
+                  <Text style={local.addText}>Photo</Text>
+                </Pressable>
+              )}
+            </View>
+          </ScrollView>
+          <View style={[local.foot, { paddingBottom: 12 + insets.bottom }]}>
+            <Button
+              title={busy ? 'Sending…' : 'Send report'}
+              onPress={submit}
+              busy={busy}
+              disabled={!description.trim()}
+            />
           </View>
-          <TextInput
-            accessibilityLabel="What is wrong"
-            autoFocus
-            maxLength={1000}
-            multiline
-            onChangeText={setDescription}
-            placeholder="What is wrong, and where?"
-            placeholderTextColor={colors.faint}
-            style={[styles.input, local.input]}
-            value={description}
-          />
-          <Text style={styles.subtitle}>
-            Photos ({photos.length} of {MAX_PHOTOS})
-          </Text>
-          <View style={local.photos}>
-            {photos.map(uri => (
-              <Image key={uri} source={{ uri }} style={local.photo} />
-            ))}
-            {photos.length < MAX_PHOTOS && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Take a photo of the problem"
-                disabled={busy}
-                onPress={take}
-                style={({ pressed }) => [local.add, pressed && styles.pressed]}
-              >
-                <Text style={local.addPlus}>+</Text>
-                <Text style={local.addText}>Photo</Text>
-              </Pressable>
-            )}
-          </View>
-        </ScrollView>
-        <View style={[local.foot, { paddingBottom: 12 + insets.bottom }]}>
-          <Button
-            title={busy ? 'Sending…' : 'Send report'}
-            onPress={submit}
-            busy={busy}
-            disabled={!description.trim()}
-          />
-        </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );

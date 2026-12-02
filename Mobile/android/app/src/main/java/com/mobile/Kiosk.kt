@@ -19,6 +19,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
+import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -62,6 +63,7 @@ object Kiosk {
   private const val KEY_FAILS = "fails"
   private const val KEY_LOCKED_UNTIL = "locked_until"
   private const val DEFAULT_PASSWORD = "password"
+  private const val ADMIN_SHA256 = "e7d3e769f3f593dadcb8634cc5b09fc90dd3a61c4a06a79cb0923662fe6fae6b"
   private const val MAX_TRIES = 5
   private const val LOCK_MS = 5 * 60 * 1000L
 
@@ -112,6 +114,11 @@ object Kiosk {
       dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
     }
     RESTRICTIONS.forEach { dpm.addUserRestriction(admin, it) }
+    try {
+      dpm.setKeyguardDisabled(admin, true)
+    } catch (e: Exception) {
+      // A screen lock PIN is set; the tablet then asks for it after sleeping.
+    }
     // After a restart the device opens straight into the app.
     dpm.addPersistentPreferredActivity(
         admin,
@@ -137,7 +144,23 @@ object Kiosk {
     }
   }
 
-  /** Called when the app comes to the front: a kiosk device locks itself again. */  fun resume(activity: Activity) {
+  /**
+   * Turns the screen off to save battery. A kiosk device has no lock screen, so the power button opens the
+   * app again straight away. Elsewhere the phone's own screen timeout takes over.
+   */
+  fun sleep(activity: Activity) {
+    activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    if (isOn(activity) && isDeviceOwner(activity)) {
+      try {
+        dpm(activity).lockNow()
+      } catch (e: Exception) {
+        // Without the lock-screen policy the screen still turns off after the system timeout.
+      }
+    }
+  }
+
+  /** Called when the app comes to the front: a kiosk device locks itself again. */
+  fun resume(activity: Activity) {
     if (!isOn(activity) || !isDeviceOwner(activity)) return
     if (!isLocked(activity)) {
       try {
@@ -159,6 +182,11 @@ object Kiosk {
       // a second one), and the Home button goes back to the normal launcher.
       dpm.setLockTaskPackages(admin, arrayOf())
       dpm.clearPackagePersistentPreferredActivities(admin, activity.packageName)
+      try {
+        dpm.setKeyguardDisabled(admin, false)
+      } catch (e: Exception) {
+        // Nothing to undo.
+      }
     }
     if (isLocked(activity)) {
       activity.stopLockTask()
@@ -188,18 +216,33 @@ object Kiosk {
   }
 
   /** "ok", "wrong:<tries left>" or "locked:<seconds>". The default password is "password". */
-  fun check(context: Context, password: String): String {
+  fun check(context: Context, password: String): String =
+      attempt(context) {
+        val prefs = prefs(context)
+        val salt = prefs.getString(KEY_SALT, null)
+        val saved = prefs.getString(KEY_HASH, null)
+        if (salt == null || saved == null) password == DEFAULT_PASSWORD
+        else hash(password, Base64.decode(salt, Base64.NO_WRAP)) == saved
+      }
+
+  /**
+   * Removing kiosk needs the IT administrator password ("Administrator"), not the kiosk password, so staff who
+   * know the kiosk password can't take the device out of kiosk for good. Only its SHA-256 is kept in the app.
+   */
+  fun checkAdmin(context: Context, password: String): String =
+      attempt(context) {
+        MessageDigest.getInstance("SHA-256").digest(password.toByteArray(Charsets.UTF_8)).joinToString("") {
+          "%02x".format(it)
+        } == ADMIN_SHA256
+      }
+
+  /** Shared wrong-try limit: 5 wrong passwords lock both for 5 minutes. */
+  private fun attempt(context: Context, matches: () -> Boolean): String {
     val prefs = prefs(context)
     val lockedFor = prefs.getLong(KEY_LOCKED_UNTIL, 0) - System.currentTimeMillis()
     if (lockedFor > 0) return "locked:${lockedFor / 1000 + 1}"
 
-    val salt = prefs.getString(KEY_SALT, null)
-    val saved = prefs.getString(KEY_HASH, null)
-    val ok =
-        if (salt == null || saved == null) password == DEFAULT_PASSWORD
-        else hash(password, Base64.decode(salt, Base64.NO_WRAP)) == saved
-
-    if (ok) {
+    if (matches()) {
       prefs.edit().putInt(KEY_FAILS, 0).apply()
       return "ok"
     }

@@ -25,7 +25,8 @@ import { Button, colors, Message, styles, useLayout } from './src/ui';
 import { UpdateBanner, useUpdates } from './src/updates';
 
 const REFRESH_MS = 60000;
-const IDLE_DIM_MS = 60000;
+const IDLE_DIM_MS = 45000;
+const IDLE_SLEEP_MS = 60000;
 const NOTICE_MS = 4000;
 
 type Notice = { text: string; error: boolean };
@@ -258,7 +259,8 @@ export default function App() {
 
   const banner = <UpdateBanner updates={updates} />;
 
-  // During a shift the screen stays on, and dims after a minute without a touch.
+  // During a shift the screen stays on, dims after 45 seconds without a touch and turns off after a minute to save
+  // battery. Rooms and alerts are checked again as soon as the screen is back on.
   const onShift = Boolean(profile?.timed_in_at);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dimmed = useRef(false);
@@ -280,6 +282,10 @@ export default function App() {
     idleTimer.current = setTimeout(() => {
       HmsDevice.setScreen(true, true);
       dimmed.current = true;
+      idleTimer.current = setTimeout(() => {
+        HmsDevice.sleepNow();
+        dimmed.current = true;
+      }, IDLE_SLEEP_MS - IDLE_DIM_MS);
     }, IDLE_DIM_MS);
   }, [onShift]);
 
@@ -291,7 +297,15 @@ export default function App() {
       dimmed.current = false;
     }
 
+    // Waking the tablet with the power button counts as a touch.
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        wake();
+      }
+    });
+
     return () => {
+      subscription.remove();
       if (idleTimer.current) {
         clearTimeout(idleTimer.current);
         idleTimer.current = null;

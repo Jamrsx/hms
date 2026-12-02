@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HmsDevice from '../specs/NativeHmsDevice';
 import {
@@ -29,7 +36,7 @@ function refusal(result: string): string | null {
     ? `Too many wrong tries. Wait ${Math.ceil(
         Number(value) / 60,
       )} min, then try again.`
-    : `Wrong kiosk password. ${value} ${value === '1' ? 'try' : 'tries'} left.`;
+    : `Wrong password. ${value} ${value === '1' ? 'try' : 'tries'} left.`;
 }
 
 /**
@@ -162,117 +169,126 @@ export function KioskSettings({
           </View>
           <Button title="Close" onPress={close} variant="ghost" small />
         </View>
-        <ScrollView
-          contentContainerStyle={[
-            local.body,
-            { paddingBottom: 24 + insets.bottom },
-          ]}
-          keyboardShouldPersistTaps="handled"
-        >
-          {message && <Message text={message.text} error={message.error} />}
+        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+          <ScrollView
+            contentContainerStyle={[
+              local.body,
+              { paddingBottom: 24 + insets.bottom },
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
+            {message && <Message text={message.text} error={message.error} />}
 
-          <Card>
-            <View style={local.row}>
-              <Text style={[styles.subtitle, styles.flex]}>This device</Text>
-              {mode && <Tag text={mode.text} tone={mode.tone} />}
-            </View>
-            <Text style={styles.body}>
-              {state?.owner
-                ? 'Full kiosk is available: when it is on, nobody can leave this app, open Settings, restart into Safe Mode or reset the device without the kiosk password.'
-                : 'Test kiosk only: this device is not set up as a kiosk device, so the app can only be made the Home screen. Leaving the app is still possible.'}
-            </Text>
-            {!state?.on && (
-              <Button title="Start kiosk" onPress={start} busy={busy} />
-            )}
-            {state?.on && step === null && (
-              <Button
-                title="Exit kiosk"
-                onPress={() => setStep('exit')}
-                busy={busy}
-                plain
-              />
-            )}
-          </Card>
-
-          {step === null && (
-            <Card>
-              <Text style={styles.subtitle}>Kiosk password</Text>
-              <Text style={styles.body}>
-                Needed to exit or remove kiosk mode. It starts as "password":
-                change it before using the device.
-              </Text>
-              <Button
-                title="Change kiosk password"
-                onPress={() => setStep('change')}
-                busy={busy}
-                plain
-              />
-            </Card>
-          )}
-
-          {step !== null && (
-            <Card>
-              <Text style={styles.subtitle}>
-                {step === 'exit'
-                  ? 'Exit kiosk'
-                  : step === 'remove'
-                  ? 'Remove kiosk from this device'
-                  : 'Change kiosk password'}
-              </Text>
-              <Field
-                label={
-                  step === 'change'
-                    ? 'Current kiosk password'
-                    : 'Kiosk password'
-                }
-                password
-                autoFocus
-                onChangeText={setPassword}
-                value={password}
-              />
-              {step === 'change' && (
-                <>
-                  <Field
-                    label="New kiosk password"
-                    password
-                    onChangeText={setNext}
-                    value={next}
+            {step === null && (
+              <Card>
+                <View style={local.row}>
+                  <Text style={[styles.subtitle, styles.flex]}>
+                    This device
+                  </Text>
+                  {mode && <Tag text={mode.text} tone={mode.tone} />}
+                </View>
+                <Text style={styles.body}>
+                  {state?.owner
+                    ? 'Full kiosk is available: when it is on, nobody can leave this app, open Settings, restart into Safe Mode or reset the device without the kiosk password.'
+                    : 'Test kiosk only: this device is not set up as a kiosk device, so the app can only be made the Home screen. Leaving the app is still possible.'}
+                </Text>
+                {!state?.on && (
+                  <Button title="Start kiosk" onPress={start} busy={busy} />
+                )}
+                {state?.on && step === null && (
+                  <Button
+                    title="Exit kiosk"
+                    onPress={() => setStep('exit')}
+                    busy={busy}
+                    plain
                   />
-                  <Field
-                    label="New kiosk password again"
-                    password
-                    onChangeText={setAgain}
-                    value={again}
-                  />
-                </>
-              )}
-              <Button
-                title={busy ? 'Checking…' : 'Confirm'}
-                onPress={confirm}
-                busy={busy}
-                disabled={!password}
-                variant={step === 'remove' ? 'danger' : 'primary'}
-              />
-              <Button title="Cancel" onPress={reset} variant="ghost" />
-            </Card>
-          )}
+                )}
+              </Card>
+            )}
 
-          {step === null && state?.owner && (
-            <Card>
-              <Text style={styles.subtitle}>Remove kiosk</Text>
-              <Text style={styles.body}>
-                For IT only: gives the device back to normal use, so the app can
-                be uninstalled. Setting it up again needs a computer.
-              </Text>
-              <Button
-                title="Remove kiosk"
-                onPress={() => setStep('remove')}
-                busy={busy}
-                variant="ghost"
-              />
-            </Card>
-          )}
-        </ScrollView>
+            {step === null && (
+              <Card>
+                <Text style={styles.subtitle}>Kiosk password</Text>
+                <Text style={styles.body}>
+                  Needed to exit or remove kiosk mode. It starts as "password":
+                  change it before using the device.
+                </Text>
+                <Button
+                  title="Change kiosk password"
+                  onPress={() => setStep('change')}
+                  busy={busy}
+                  plain
+                />
+              </Card>
+            )}
+
+            {step !== null && (
+              <Card>
+                <Text style={styles.subtitle}>
+                  {step === 'exit'
+                    ? 'Exit kiosk'
+                    : step === 'remove'
+                    ? 'Remove kiosk from this device'
+                    : 'Change kiosk password'}
+                </Text>
+                <Field
+                  label={
+                    step === 'change'
+                      ? 'Current kiosk password'
+                      : step === 'remove'
+                      ? 'Administrator password'
+                      : 'Kiosk password'
+                  }
+                  password
+                  autoFocus
+                  onChangeText={setPassword}
+                  value={password}
+                />
+                {step === 'change' && (
+                  <>
+                    <Field
+                      label="New kiosk password"
+                      password
+                      onChangeText={setNext}
+                      value={next}
+                    />
+                    <Field
+                      label="New kiosk password again"
+                      password
+                      onChangeText={setAgain}
+                      value={again}
+                    />
+                  </>
+                )}
+                <Button
+                  title={busy ? 'Checking…' : 'Confirm'}
+                  onPress={confirm}
+                  busy={busy}
+                  disabled={!password}
+                  variant={step === 'remove' ? 'danger' : 'primary'}
+                />
+                <Button title="Cancel" onPress={reset} variant="ghost" />
+              </Card>
+            )}
+
+            {step === null && state?.owner && (
+              <Card>
+                <Text style={styles.subtitle}>Remove kiosk</Text>
+                <Text style={styles.body}>
+                  For IT only: gives the device back to normal use, so the app
+                  can be uninstalled. Needs the administrator password, not the
+                  kiosk password. Setting it up again needs a computer.
+                </Text>
+                <Button
+                  title="Remove kiosk"
+                  onPress={() => setStep('remove')}
+                  busy={busy}
+                  variant="ghost"
+                />
+              </Card>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
