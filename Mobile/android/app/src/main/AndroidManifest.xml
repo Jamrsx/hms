@@ -24,13 +24,21 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
-        <!-- Kiosk: the app can be the Home screen, so the Home button opens it. -->
+      </activity>
+
+      <!-- Kiosk: the app is a Home screen only while kiosk is on (this switch is turned on and off by the app),
+           so after Exit kiosk the Home button goes back to the normal launcher. -->
+      <activity-alias
+        android:name=".KioskHome"
+        android:targetActivity=".MainActivity"
+        android:enabled="false"
+        android:exported="true">
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
             <category android:name="android.intent.category.DEFAULT" />
         </intent-filter>
-      </activity>
+      </activity-alias>
 
       <!-- Downloads the QR scanner when the app is installed, so the first scan is fast. -->
       <meta-data

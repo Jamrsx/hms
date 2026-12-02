@@ -20,16 +20,7 @@ import { RequestsView } from './requests';
 import type { StaffRequest } from './requests';
 import type { Credentials } from './api';
 import { formatTime } from './screens';
-import {
-  Button,
-  Card,
-  colors,
-  Eyebrow,
-  styles,
-  Tag,
-  toneColor,
-  useLayout,
-} from './ui';
+import { Button, Card, colors, Eyebrow, styles, Tag, useLayout } from './ui';
 import type { Tone } from './ui';
 
 const REFRESH_MS = 10000;
@@ -92,7 +83,7 @@ export function Rooms({
   timeZone: string;
   onAlert: (text: string) => void;
 }) {
-  const { wide, gutter } = useLayout();
+  const { wide, roomy, gutter } = useLayout();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
   const [scanned, setScanned] = useState<{ id: number; code: string } | null>(
@@ -304,7 +295,11 @@ export function Rooms({
       ],
     );
 
-  const task = tasks?.find(item => item.id === openId) ?? null;
+  const current = tasks?.find(item => item.status === 'cleaning') ?? null;
+  const task =
+    tasks?.find(item => item.id === openId) ?? (wide ? current : null);
+  const others = (tasks ?? []).filter(item => item.id !== current?.id);
+  const columns = !wide && roomy ? 5 : 3;
   const waiting = requests.filter(
     item => item.incoming && item.status === 'open',
   ).length;
@@ -376,15 +371,26 @@ export function Rooms({
                 </Text>
               </Card>
             )}
-            {tasks?.map(item => (
-              <RoomCard
-                key={item.id}
-                selected={wide && item.id === openId}
-                task={item}
+            {current && (
+              <NowCleaning
+                task={current}
                 timeZone={timeZone}
-                onPress={() => setOpenId(item.id)}
+                onPress={() => setOpenId(current.id)}
               />
-            ))}
+            )}
+            {others.length > 0 && (
+              <View style={local.tileGrid}>
+                {others.map(item => (
+                  <RoomTile
+                    key={item.id}
+                    columns={columns}
+                    selected={wide && item.id === openId}
+                    task={item}
+                    onPress={() => setOpenId(item.id)}
+                  />
+                ))}
+              </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -453,61 +459,131 @@ export function Rooms({
   );
 }
 
-function RoomCard({
-  selected,
+/** What a tile says: the one thing the housekeeper needs to know about the room. */
+function tileLabel(task: Task): string {
+  if (task.status === 'inspection') {
+    return 'Inspection';
+  }
+
+  if (task.status === 'cleaning') {
+    return 'Cleaning';
+  }
+
+  return task.send_back_note ? 'Sent back' : 'To do';
+}
+
+/** The room being cleaned right now, on top, with how much of the promised time is used. */
+function NowCleaning({
   task,
   timeZone,
   onPress,
 }: {
-  selected: boolean;
   task: Task;
   timeZone: string;
   onPress: () => void;
 }) {
-  const tone = STATUS_TONE[task.status];
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const start = task.started_at ? new Date(task.started_at).getTime() : now;
+  const end = task.eta_at ? new Date(task.eta_at).getTime() : now;
+  const used = end > start ? (now - start) / (end - start) : 0;
+  const late = used > 1;
+  const minutes = Math.max(0, Math.floor((now - start) / 60000));
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Room ${task.room.number}, ${task.status_label}`}
+      accessibilityLabel={`Now cleaning room ${task.room.number}. Open to continue.`}
       onPress={onPress}
-      style={({ pressed }) => [
-        local.roomCard,
-        selected && local.roomCardSelected,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [local.now, pressed && styles.pressed]}
     >
-      <View
-        style={[
-          local.roomStripe,
-          {
-            backgroundColor: task.room.is_urgent
-              ? colors.error
-              : toneColor(tone),
-          },
-        ]}
-      />
-      <View style={local.roomBody}>
-        <View style={local.roomTop}>
-          <Text style={local.roomNumber}>{task.room.number}</Text>
-          <View style={local.tags}>
-            {task.room.is_urgent && <Tag text="URGENT" tone="error" />}
-            <Tag text={task.status_label.toUpperCase()} tone={tone} />
-          </View>
+      <View style={local.nowTop}>
+        <View style={styles.flex}>
+          <Eyebrow>Now cleaning</Eyebrow>
+          <Text style={local.nowNumber}>Room {task.room.number}</Text>
         </View>
-        <Text style={styles.body}>
-          {[task.room.floor, task.type_label].filter(Boolean).join(' · ')}
-          {task.status === 'cleaning' &&
-            ` · Done by ${formatTime(task.eta_at, timeZone)}`}
-        </Text>
-        {task.send_back_note && task.status === 'assigned' && (
-          <Text numberOfLines={1} style={local.sentBackLine}>
-            Sent back: {task.send_back_note}
-          </Text>
-        )}
+        {task.room.is_urgent && <Tag text="URGENT" tone="error" />}
       </View>
-      <Text style={local.chevron}>›</Text>
+      <View style={local.nowTrack}>
+        <View
+          style={[
+            local.nowBar,
+            {
+              width: `${Math.round(Math.min(1, Math.max(0.04, used)) * 100)}%`,
+              backgroundColor: late ? colors.error : colors.brass,
+            },
+          ]}
+        />
+      </View>
+      <View style={local.nowBottom}>
+        <Text style={styles.body}>
+          {minutes} min · done by {formatTime(task.eta_at, timeZone)}
+          {late ? ' · late' : ''}
+        </Text>
+        <Text style={local.nowAction}>
+          {task.photos.after} of {task.photos.max} after photos ›
+        </Text>
+      </View>
     </Pressable>
+  );
+}
+
+const TILE_TONE: Record<string, { background: string; text: string }> = {
+  'To do': { background: colors.brassSoft, text: '#7a5c2c' },
+  'Sent back': { background: colors.errorSoft, text: colors.error },
+  Cleaning: { background: colors.cleaningSoft, text: colors.cleaning },
+  Inspection: { background: colors.inspectionSoft, text: colors.inspection },
+};
+
+/** One room as a colour tile, like the room board on the website. */
+function RoomTile({
+  columns,
+  selected,
+  task,
+  onPress,
+}: {
+  columns: number;
+  selected: boolean;
+  task: Task;
+  onPress: () => void;
+}) {
+  const label = tileLabel(task);
+  const tone = TILE_TONE[label];
+
+  return (
+    <View style={[local.tileCell, { width: `${100 / columns}%` }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Room ${task.room.number}, ${label}${
+          task.room.is_urgent ? ', urgent' : ''
+        }`}
+        onPress={onPress}
+        style={({ pressed }) => [
+          local.tile2,
+          { backgroundColor: tone.background },
+          task.room.is_urgent && local.tileUrgent,
+          selected && local.tileSelected,
+          pressed && styles.pressed,
+        ]}
+      >
+        {task.room.is_urgent && <Text style={local.tileFlag}>URGENT</Text>}
+        <Text style={[local.tileNumber, { color: tone.text }]}>
+          {task.room.number}
+        </Text>
+        <Text numberOfLines={1} style={[local.tileText, { color: tone.text }]}>
+          {label}
+        </Text>
+        <Text numberOfLines={1} style={local.tileType}>
+          {task.type === 'stay_over' ? 'Stay-over' : 'Checkout'}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -1007,6 +1083,59 @@ function Footer({ children }: { children: ReactNode }) {
 }
 
 const local = StyleSheet.create({
+  now: {
+    backgroundColor: colors.ivory,
+    borderColor: colors.cleaning,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    gap: 8,
+    padding: 14,
+  },
+  nowTop: { alignItems: 'flex-start', flexDirection: 'row', gap: 8 },
+  nowNumber: { color: colors.ink, fontSize: 22, fontWeight: '800' },
+  nowTrack: {
+    backgroundColor: colors.ground,
+    borderRadius: 3,
+    height: 6,
+    overflow: 'hidden',
+  },
+  nowBar: { borderRadius: 3, height: 6 },
+  nowBottom: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
+  nowAction: { color: colors.cleaning, fontSize: 14, fontWeight: '700' },
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  tileCell: { padding: 4 },
+  tile2: {
+    alignItems: 'center',
+    borderColor: 'transparent',
+    borderRadius: 12,
+    borderWidth: 2,
+    gap: 2,
+    minHeight: 86,
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    paddingVertical: 10,
+  },
+  tileUrgent: { borderColor: colors.error },
+  tileSelected: { borderColor: colors.walnut },
+  tileFlag: {
+    backgroundColor: colors.error,
+    borderRadius: 4,
+    color: colors.ivory,
+    fontSize: 9,
+    fontWeight: '800',
+    marginBottom: 2,
+    overflow: 'hidden',
+    paddingHorizontal: 5,
+  },
+  tileNumber: { fontSize: 24, fontWeight: '800' },
+  tileText: { fontSize: 13, fontWeight: '700' },
+  tileType: { color: colors.muted, fontSize: 11 },
   split: { flex: 1, flexDirection: 'row' },
   tabs: {
     backgroundColor: colors.line,
@@ -1147,7 +1276,7 @@ const local = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
   },
   tile: {
     backgroundColor: '#fff',

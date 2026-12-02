@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.UserManager
 import android.provider.Settings
@@ -32,8 +33,10 @@ class UpdateReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     when (intent.action) {
       Intent.ACTION_MY_PACKAGE_REPLACED ->
-          context.startActivity(
-              Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+          if (Kiosk.isOn(context)) {
+            context.startActivity(
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+          }
       Kiosk.ACTION_INSTALL_STATUS -> {
         // Only a non-owner device ever needs the user to confirm; the owner installs silently.
         if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) ==
@@ -96,11 +99,39 @@ object Kiosk {
         context.packageName
   }
 
+  private fun homeAlias(context: Context) = ComponentName(context, "com.mobile.KioskHome")
+
+  /** Makes the app a Home screen (kiosk on) or an ordinary app again (kiosk off). */
+  private fun setHome(context: Context, on: Boolean) {
+    context.packageManager.setComponentEnabledSetting(
+        homeAlias(context),
+        if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+        PackageManager.DONT_KILL_APP,
+    )
+  }
+
+  /** Device owner: the app is the Home screen even after a restart. */
+  private fun pinHome(activity: Activity) {
+    setHome(activity, true)
+    val dpm = dpm(activity)
+    val admin = admin(activity)
+    dpm.clearPackagePersistentPreferredActivities(admin, activity.packageName)
+    dpm.addPersistentPreferredActivity(
+        admin,
+        IntentFilter(Intent.ACTION_MAIN).apply {
+          addCategory(Intent.CATEGORY_HOME)
+          addCategory(Intent.CATEGORY_DEFAULT)
+        },
+        homeAlias(activity),
+    )
+  }
+
   /** Turns kiosk on. Returns "locked" (device owner) or "home" (test mode: the Home app chooser opened). */
   fun start(activity: Activity): String {
     prefs(activity).edit().putBoolean(KEY_ON, true).apply()
 
     if (!isDeviceOwner(activity)) {
+      setHome(activity, true)
       if (!isHomeApp(activity)) {
         activity.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
       }
@@ -120,14 +151,7 @@ object Kiosk {
       // A screen lock PIN is set; the tablet then asks for it after sleeping.
     }
     // After a restart the device opens straight into the app.
-    dpm.addPersistentPreferredActivity(
-        admin,
-        IntentFilter(Intent.ACTION_MAIN).apply {
-          addCategory(Intent.CATEGORY_HOME)
-          addCategory(Intent.CATEGORY_DEFAULT)
-        },
-        ComponentName(activity, MainActivity::class.java),
-    )
+    pinHome(activity)
     activity.startLockTask()
     immersive(activity, true)
     return "locked"
@@ -162,6 +186,8 @@ object Kiosk {
   /** Called when the app comes to the front: a kiosk device locks itself again. */
   fun resume(activity: Activity) {
     if (!isOn(activity) || !isDeviceOwner(activity)) return
+    // Also repairs a device updated from a version where the app was always a Home screen.
+    pinHome(activity)
     if (!isLocked(activity)) {
       try {
         activity.startLockTask()
@@ -192,6 +218,8 @@ object Kiosk {
       activity.stopLockTask()
     }
     immersive(activity, false)
+    // The app stops being a Home screen, so the Home button and app switcher work normally again.
+    setHome(activity, false)
   }
 
   /** Removes kiosk completely, so the device can be used normally and the app uninstalled. */
