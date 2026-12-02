@@ -281,6 +281,62 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
     }
   }
 
+  // Kiosk
+
+  override fun getKioskState(promise: Promise) {
+    val activity = context.currentActivity
+    promise.resolve(
+        org.json.JSONObject()
+            .put("owner", Kiosk.isDeviceOwner(context))
+            .put("on", Kiosk.isOn(context))
+            .put("locked", activity != null && Kiosk.isLocked(activity))
+            .put("home", Kiosk.isHomeApp(context))
+            .toString())
+  }
+
+  override fun startKiosk(promise: Promise) {
+    val activity = context.currentActivity ?: return promise.reject("kiosk", "Open the app first.")
+    activity.runOnUiThread {
+      try {
+        promise.resolve(Kiosk.start(activity))
+      } catch (e: Exception) {
+        promise.reject("kiosk", "Kiosk mode could not start: ${e.message}")
+      }
+    }
+  }
+
+  /** Each call checks the kiosk password first; the result is "ok", "wrong:<n>" or "locked:<seconds>". */
+  override fun exitKiosk(password: String, promise: Promise) = withPassword(password, promise) { Kiosk.exit(it) }
+
+  override fun removeKiosk(password: String, promise: Promise) = withPassword(password, promise) { Kiosk.remove(it) }
+
+  override fun changeKioskPassword(current: String, next: String, promise: Promise) {
+    worker.execute {
+      val result = Kiosk.check(context, current)
+      if (result == "ok") Kiosk.setPassword(context, next)
+      promise.resolve(result)
+    }
+  }
+
+  private fun withPassword(password: String, promise: Promise, action: (Activity) -> Unit) {
+    val activity = context.currentActivity ?: return promise.reject("kiosk", "Open the app first.")
+    worker.execute {
+      val result = Kiosk.check(context, password)
+      if (result != "ok") {
+        promise.resolve(result)
+        return@execute
+      }
+      activity.runOnUiThread {
+        try {
+          action(activity)
+          promise.resolve("ok")
+        } catch (e: Exception) {
+          promise.reject("kiosk", "That didn't work: ${e.message}")
+        }
+      }
+    }
+  }
+
   // App updates
 
   override fun installUpdate(url: String, sha256: String, promise: Promise) {
@@ -289,7 +345,9 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
       return
     }
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+    val owner = Kiosk.isDeviceOwner(context)
+
+    if (!owner && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
         !context.packageManager.canRequestPackageInstalls()) {
       context.startActivity(
           Intent(
@@ -308,6 +366,13 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
         if (!download(url, file).equals(sha256, ignoreCase = true)) {
           file.delete()
           promise.reject("update", "The download is damaged or has changed, so it was not installed. Try again.")
+          return@execute
+        }
+
+        // A kiosk device (device owner) installs by itself and reopens the app afterwards.
+        if (owner) {
+          Kiosk.installSilently(context, file)
+          promise.resolve(null)
           return@execute
         }
 

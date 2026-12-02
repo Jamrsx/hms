@@ -5,6 +5,7 @@ import {
   AppState,
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -152,6 +153,22 @@ export function Rooms({
     return () => clearInterval(timer);
   }, [load, busy]);
 
+  // Pull down on any list to check right away.
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = () => {
+    setRefreshing(true);
+    load()
+      .catch(() => {})
+      .finally(() => setRefreshing(false));
+  };
+  const pullControl = (
+    <RefreshControl
+      colors={[colors.walnut]}
+      onRefresh={pull}
+      refreshing={refreshing}
+    />
+  );
+
   const replace = (next: Task) =>
     setTasks(current =>
       (current ?? []).map(task => (task.id === next.id ? next : task)),
@@ -296,6 +313,7 @@ export function Rooms({
     <View style={wide ? local.listColumn : styles.flex}>
       <ScrollView
         contentContainerStyle={[local.listContent, { padding: gutter }]}
+        refreshControl={pullControl}
       >
         {banner}
         <View style={local.tabs} accessibilityRole="tablist">
@@ -415,6 +433,7 @@ export function Rooms({
       onRefuse={() => refuse(task)}
       onRetry={photo => run(() => upload(task, photo))}
       onProblem={() => setProblemRoom(task.room)}
+      pullControl={pullControl}
       onScan={scanRoom}
       onStart={code => start(task, code)}
       onTake={(kind, area) => takePhoto(task, kind, area)}
@@ -531,6 +550,7 @@ function RoomDetail({
   onStart,
   onTake,
   onProblem,
+  pullControl,
 }: {
   busy: boolean;
   code: string | null;
@@ -548,6 +568,7 @@ function RoomDetail({
   onStart: (code: string) => void;
   onTake: (kind: Kind, area: string) => void;
   onProblem: () => void;
+  pullControl: React.ReactElement<React.ComponentProps<typeof RefreshControl>>;
 }) {
   const { gutter } = useLayout();
   const tone = STATUS_TONE[task.status];
@@ -591,6 +612,7 @@ function RoomDetail({
     <View style={styles.flex}>
       <ScrollView
         contentContainerStyle={[local.detailContent, { padding: gutter }]}
+        refreshControl={pullControl}
       >
         {showBack && (
           <Pressable

@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   AppState,
   KeyboardAvoidingView,
+  RefreshControl,
   ScrollView,
   StatusBar,
   View,
@@ -13,6 +14,7 @@ import { api, ApiError } from './src/api';
 import { Rooms } from './src/cleaning';
 import type { Credentials, Profile } from './src/api';
 import { Menu, TopBar } from './src/chrome';
+import { KioskSettings } from './src/kiosk';
 import {
   LoginScreen,
   OffShiftScreen,
@@ -34,6 +36,7 @@ export default function App() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [kioskOpen, setKioskOpen] = useState(false);
   const updates = useUpdates();
   const { gutter } = useLayout();
   const working = useRef(false);
@@ -363,6 +366,15 @@ export default function App() {
           {rooms || (
             <ScrollView
               contentContainerStyle={styles.scroll}
+              refreshControl={
+                credentials?.token ? (
+                  <RefreshControl
+                    colors={[colors.walnut]}
+                    onRefresh={() => loadProfile(credentials)}
+                    refreshing={false}
+                  />
+                ) : undefined
+              }
               keyboardShouldPersistTaps="handled"
             >
               <View style={[styles.content, { paddingHorizontal: gutter }]}>
@@ -380,7 +392,9 @@ export default function App() {
           onClose={() => setMenuOpen(false)}
           onLogout={() => leave('logout')}
           onTimeOut={() => leave('shift/time-out')}
+          onKiosk={() => setKioskOpen(true)}
         />
+        <KioskSettings open={kioskOpen} onClose={() => setKioskOpen(false)} />
       </SafeAreaView>
     </SafeAreaProvider>
   );

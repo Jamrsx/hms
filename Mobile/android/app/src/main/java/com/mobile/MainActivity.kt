@@ -19,4 +19,10 @@ class MainActivity : ReactActivity() {
    */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+
+  /** A kiosk device locks itself again whenever the app comes back to the front. */
+  override fun onResume() {
+    super.onResume()
+    Kiosk.resume(this)
+  }
 }

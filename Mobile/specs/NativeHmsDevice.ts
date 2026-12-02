@@ -22,6 +22,15 @@ export interface Spec extends TurboModule {
   // Keeps the screen on (during a shift) and dims it when idle.
   setScreen(keepOn: boolean, dim: boolean): void;
 
+  // Kiosk mode. State is JSON: {owner, on, locked, home}.
+  getKioskState(): Promise<string>;
+  // Resolves "locked" (full kiosk) or "home" (test mode: set this app as the Home app).
+  startKiosk(): Promise<string>;
+  // These check the kiosk password: "ok", "wrong:<tries left>" or "locked:<seconds>".
+  exitKiosk(password: string): Promise<string>;
+  removeKiosk(password: string): Promise<string>;
+  changeKioskPassword(current: string, next: string): Promise<string>;
+
   // Downloads a release APK, checks its SHA-256, then opens Android's installer.
   installUpdate(url: string, sha256: string): Promise<void>;
 }

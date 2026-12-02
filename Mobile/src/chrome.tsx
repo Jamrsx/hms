@@ -83,6 +83,7 @@ export function Menu({
   onClose,
   onLogout,
   onTimeOut,
+  onKiosk,
 }: {
   busy: boolean;
   open: boolean;
@@ -91,6 +92,7 @@ export function Menu({
   onClose: () => void;
   onLogout: () => void;
   onTimeOut: () => void;
+  onKiosk: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
@@ -151,6 +153,7 @@ export function Menu({
         {profile && (
           <Button title="Log out" onPress={confirmLogout} busy={busy} plain />
         )}
+        <Button title="Kiosk settings" onPress={then(onKiosk)} plain />
         <UpdateCheck updates={updates} />
         <Button title="Close" onPress={onClose} variant="ghost" />
       </View>
