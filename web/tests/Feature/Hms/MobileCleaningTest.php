@@ -47,7 +47,7 @@ class MobileCleaningTest extends TestCase
         app(ShiftManager::class)->timeIn($housekeeper, $housekeeper);
 
         $this->token = $this->api('post', 'api.login', ['email' => $housekeeper->email, 'password' => 'password'])->json('token');
-        $photo = fn () => ['kind' => 'before', 'photo' => UploadedFile::fake()->image('room.jpg')];
+        $photo = fn () => ['kind' => 'before', 'area' => 'Bed', 'photo' => UploadedFile::fake()->image('room.jpg')];
 
         $this->api('get', 'api.rooms.index')->assertOk()->assertJsonPath('tasks.0.room.number', '101');
         $this->api('post', 'api.rooms.scan', ['code' => $other->qrPayload()])
@@ -56,7 +56,7 @@ class MobileCleaningTest extends TestCase
 
         $this->api('post', 'api.tasks.start', ['code' => $mine->qrPayload(), 'eta_minutes' => 30], $task)
             ->assertJsonValidationErrors('photo');
-        $this->api('post', 'api.tasks.photos', $photo(), $task)->assertOk()->assertJsonPath('task.photos.before', 1);
+        $this->api('post', 'api.tasks.photos', $photo(), $task)->assertOk()->assertJsonPath('task.photos.before', 1)->assertJsonPath('task.photos.before_areas.0', 'Bed')->assertJsonPath('task.areas.1', 'Bed');
         $this->api('post', 'api.tasks.start', ['code' => $mine->qrPayload(), 'eta_minutes' => 30], $task)
             ->assertOk()->assertJsonPath('task.status', 'cleaning');
 

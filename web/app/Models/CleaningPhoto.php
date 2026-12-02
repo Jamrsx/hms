@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $cleaning_task_id
  * @property string $kind before or after
+ * @property string|null $area The part of the room, such as "Bed" (photos from v0.2.0 have none)
  * @property string $path
  * @property int $taken_by
  * @property Carbon|null $created_at

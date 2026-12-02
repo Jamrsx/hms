@@ -11,8 +11,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string|null $name
  * @property string|null $address
+ * @property string|null $photo_areas Comma-separated areas the app suggests for photos
  */
-#[Fillable(['name', 'address'])]
+#[Fillable(['name', 'address', 'photo_areas'])]
 class HotelSetting extends Model
 {
     /** @use HasFactory<HotelSettingFactory> */

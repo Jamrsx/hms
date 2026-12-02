@@ -23,6 +23,7 @@ class StoreCategoryRequest extends FormRequest
             'bed_type' => ['nullable', 'string', 'max:100'],
             'max_guests' => ['nullable', 'integer', 'min:1', 'max:20'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'photo_areas' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

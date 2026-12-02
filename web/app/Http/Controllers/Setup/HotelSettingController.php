@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Setup\UpdateHotelSettingRequest;
 use App\Models\HotelSetting;
 use App\Models\Room;
+use App\Support\PhotoAreas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -18,7 +19,8 @@ class HotelSettingController extends Controller
         Gate::authorize('manageSetup', Room::class);
 
         return Inertia::render('setup/hotel', [
-            'setting' => HotelSetting::current()->only(['name', 'address']),
+            'setting' => HotelSetting::current()->only(['name', 'address', 'photo_areas']),
+            'defaultPhotoAreas' => implode(', ', PhotoAreas::DEFAULT),
         ]);
     }
 

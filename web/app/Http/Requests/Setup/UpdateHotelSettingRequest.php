@@ -21,6 +21,7 @@ class UpdateHotelSettingRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:255'],
+            'photo_areas' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

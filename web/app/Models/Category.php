@@ -14,8 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $bed_type
  * @property int|null $max_guests
  * @property string|null $description
+ * @property string|null $photo_areas Comma-separated photo areas; empty means the hotel's list
  */
-#[Fillable(['name', 'bed_type', 'max_guests', 'description'])]
+#[Fillable(['name', 'bed_type', 'max_guests', 'description', 'photo_areas'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */

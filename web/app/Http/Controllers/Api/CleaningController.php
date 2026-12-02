@@ -11,6 +11,7 @@ use App\Models\CleaningTask;
 use App\Models\Room;
 use App\Models\User;
 use App\Notifications\RoomReadyForInspection;
+use App\Support\PhotoAreas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -56,6 +57,8 @@ class CleaningController extends Controller
         $task = $this->ownTask($request, $task);
         $validated = $request->validate([
             'kind' => ['required', 'in:'.CleaningPhoto::BEFORE.','.CleaningPhoto::AFTER],
+            // Optional, because app v0.2.0 sends no area.
+            'area' => ['nullable', 'string', 'max:'.PhotoAreas::MAX_LENGTH],
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
         $kind = $validated['kind'];
@@ -75,6 +78,7 @@ class CleaningController extends Controller
         $photo->forceFill([
             'cleaning_task_id' => $task->id,
             'kind' => $kind,
+            'area' => isset($validated['area']) ? trim($validated['area']) : null,
             'path' => $request->file('photo')->store("cleaning/{$task->id}", 'local'),
             'taken_by' => $request->user()->id,
         ])->save();
@@ -207,6 +211,9 @@ class CleaningController extends Controller
     private function present(CleaningTask $task): array
     {
         $room = $task->room;
+        $photos = $task->photos()->where('created_at', '>=', $task->roundStartedAt())->orderBy('id')->get(['kind', 'area']);
+        $before = $photos->where('kind', CleaningPhoto::BEFORE);
+        $after = $photos->where('kind', CleaningPhoto::AFTER);
 
         return [
             'id' => $task->id,
@@ -219,10 +226,15 @@ class CleaningController extends Controller
             'started_at' => $task->started_at?->toIso8601String(),
             'send_back_note' => $task->status === CleaningTaskStatus::Assigned ? $task->send_back_note : null,
             'photos' => [
-                'before' => $task->roundPhotoCount(CleaningPhoto::BEFORE),
-                'after' => $task->roundPhotoCount(CleaningPhoto::AFTER),
+                'before' => $before->count(),
+                'after' => $after->count(),
                 'max' => CleaningPhoto::MAX_PER_KIND,
+                // Areas already photographed this round, so the app can tick them off.
+                'before_areas' => $before->pluck('area')->filter()->values(),
+                'after_areas' => $after->pluck('area')->filter()->values(),
             ],
+            // Suggested areas for this room: after photos suggest the areas taken before, first.
+            'areas' => PhotoAreas::forRoom($room),
         ];
     }
 }
