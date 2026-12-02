@@ -39,6 +39,52 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [kioskOpen, setKioskOpen] = useState(false);
+  const [kioskStep, setKioskStep] = useState<'exit' | null>(null);
+  const [kioskOn, setKioskOn] = useState<boolean | null>(null);
+
+  const refreshKiosk = useCallback(
+    () =>
+      HmsDevice.getKioskState().then(json => {
+        const state = JSON.parse(json) as { owner: boolean; on: boolean };
+        setKioskOn(state.on);
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    refreshKiosk();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        refreshKiosk();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [refreshKiosk]);
+
+  /** Top bar kiosk button: one tap starts kiosk; leaving it always asks for the password. */
+  const toggleKiosk = () => {
+    if (kioskOn) {
+      setKioskStep('exit');
+      setKioskOpen(true);
+      return;
+    }
+
+    HmsDevice.startKiosk()
+      .then(result => {
+        setNotice({
+          text:
+            result === 'locked'
+              ? 'Kiosk mode is on. Only this app can be used.'
+              : 'Test kiosk: choose "HMS Test" as the Home app, then tap Always.',
+          error: false,
+        });
+        refreshKiosk();
+      })
+      .catch(error =>
+        setNotice({ text: (error as Error).message, error: true }),
+      );
+  };
   const updates = useUpdates();
   const { gutter } = useLayout();
   const working = useRef(false);
@@ -381,6 +427,8 @@ export default function App() {
         <TopBar
           hotelName={hotelName}
           profile={profile}
+          kioskOn={kioskOn}
+          onKiosk={toggleKiosk}
           onMenu={() => setMenuOpen(true)}
         />
         <KeyboardAvoidingView behavior="padding" style={styles.page}>
@@ -414,9 +462,20 @@ export default function App() {
           onClose={() => setMenuOpen(false)}
           onLogout={() => leave('logout')}
           onTimeOut={() => leave('shift/time-out')}
-          onKiosk={() => setKioskOpen(true)}
+          onKiosk={() => {
+            setKioskStep(null);
+            setKioskOpen(true);
+          }}
         />
-        <KioskSettings open={kioskOpen} onClose={() => setKioskOpen(false)} />
+        <KioskSettings
+          open={kioskOpen}
+          startStep={kioskStep}
+          onClose={() => {
+            setKioskOpen(false);
+            setKioskStep(null);
+            refreshKiosk();
+          }}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );

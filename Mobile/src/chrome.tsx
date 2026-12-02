@@ -10,13 +10,18 @@ import type { Updates } from './updates';
 export function TopBar({
   hotelName,
   profile,
+  kioskOn,
+  onKiosk,
   onMenu,
 }: {
   hotelName: string;
   profile: Profile | null;
+  /** Null until known, or on a device where kiosk isn't set up. */
+  kioskOn: boolean | null;
+  onKiosk: () => void;
   onMenu: () => void;
 }) {
-  const { gutter } = useLayout();
+  const { gutter, roomy } = useLayout();
   const onShift = Boolean(profile?.timed_in_at);
 
   return (
@@ -58,6 +63,36 @@ export function TopBar({
               : 'Off shift'}
           </Text>
         </View>
+      )}
+      {kioskOn !== null && (
+        <Pressable
+          accessibilityLabel={
+            kioskOn
+              ? 'Kiosk is on. Tap to exit kiosk'
+              : 'Kiosk is off. Tap to start kiosk'
+          }
+          accessibilityRole="button"
+          hitSlop={6}
+          onPress={onKiosk}
+          style={({ pressed }) => [
+            styles.shiftPill,
+            styles.kioskPill,
+            kioskOn && styles.kioskPillOn,
+            pressed && styles.pressed,
+          ]}
+        >
+          <View style={styles.kioskLock}>
+            <View
+              style={[styles.kioskShackle, !kioskOn && styles.kioskShackleOpen]}
+            />
+            <View style={styles.kioskBody} />
+          </View>
+          {roomy && (
+            <Text style={[styles.shiftText, styles.kioskText]}>
+              {kioskOn ? 'Kiosk on' : 'Kiosk off'}
+            </Text>
+          )}
+        </Pressable>
       )}
       <Pressable
         accessibilityLabel="Menu"

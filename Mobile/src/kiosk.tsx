@@ -45,9 +45,11 @@ function refusal(result: string): string | null {
  */
 export function KioskSettings({
   open,
+  startStep = null,
   onClose,
 }: {
   open: boolean;
+  startStep?: Step;
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -70,8 +72,9 @@ export function KioskSettings({
   useEffect(() => {
     if (open) {
       refresh();
+      setStep(startStep);
     }
-  }, [open, refresh]);
+  }, [open, refresh, startStep]);
 
   const reset = () => {
     setStep(null);

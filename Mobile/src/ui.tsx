@@ -251,6 +251,27 @@ export const styles = StyleSheet.create({
   },
   shiftDot: { borderRadius: 4, height: 8, width: 8 },
   shiftText: { fontSize: 12, fontWeight: '700' },
+  // Kiosk toggle in the top bar: a small padlock that is closed while kiosk is on.
+  kioskPill: { borderColor: colors.walnutSoft, borderWidth: 1 },
+  kioskPillOn: { backgroundColor: '#3a2f1f', borderColor: colors.brass },
+  kioskText: { color: colors.brass },
+  kioskLock: { alignItems: 'center', height: 14, width: 12 },
+  kioskShackle: {
+    borderColor: colors.brass,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 5,
+    borderWidth: 2,
+    borderBottomWidth: 0,
+    height: 7,
+    width: 8,
+  },
+  kioskShackleOpen: { transform: [{ translateY: -2 }, { translateX: 3 }] },
+  kioskBody: {
+    backgroundColor: colors.brass,
+    borderRadius: 2,
+    height: 7,
+    width: 12,
+  },
   menuButton: {
     alignItems: 'center',
     borderColor: colors.walnutSoft,
