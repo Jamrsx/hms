@@ -1,50 +1,120 @@
 import { useState } from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 // The same colours as the web app.
 export const colors = {
   walnut: '#2b2622',
-  ground: '#f2efe9',
+  walnutSoft: '#3a332d',
+  ground: '#f4f1ec',
   ivory: '#fffdfa',
   brass: '#b08d57',
+  brassSoft: '#f3ead9',
   ink: '#2b2622',
   muted: '#6b5f52',
-  border: '#8a7d6e',
-  line: '#ddd4c6',
+  faint: '#9a8f82',
+  border: '#cfc5b6',
+  line: '#e6dfd3',
   ready: '#2f7d5b',
+  readySoft: '#e6f2ec',
+  cleaning: '#2f5f8a',
+  cleaningSoft: '#e5eef6',
+  inspection: '#6b4f99',
+  inspectionSoft: '#efe9f7',
   error: '#a3341f',
+  errorSoft: '#fbeeea',
 };
+
+export type Tone =
+  | 'neutral'
+  | 'brass'
+  | 'ready'
+  | 'cleaning'
+  | 'inspection'
+  | 'error';
+
+const TONES: Record<Tone, { text: string; background: string }> = {
+  neutral: { text: colors.muted, background: colors.ground },
+  brass: { text: '#7a5c2c', background: colors.brassSoft },
+  ready: { text: colors.ready, background: colors.readySoft },
+  cleaning: { text: colors.cleaning, background: colors.cleaningSoft },
+  inspection: { text: colors.inspection, background: colors.inspectionSoft },
+  error: { text: colors.error, background: colors.errorSoft },
+};
+
+export function toneColor(tone: Tone): string {
+  return TONES[tone].text;
+}
+
+/** Tablets and wide screens get two columns and more room. */
+export function useLayout() {
+  const { width } = useWindowDimensions();
+  const wide = width >= 720;
+
+  return { wide, width, gutter: wide ? 24 : 16 };
+}
 
 type ButtonProps = {
   title: string;
   onPress: () => void;
   busy?: boolean;
+  disabled?: boolean;
+  /** Old name for variant="secondary". */
   plain?: boolean;
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  small?: boolean;
 };
 
-export function Button({ title, onPress, busy = false, plain }: ButtonProps) {
+export function Button({
+  title,
+  onPress,
+  busy = false,
+  disabled = false,
+  plain,
+  variant = plain ? 'secondary' : 'primary',
+  small,
+}: ButtonProps) {
+  const off = busy || disabled;
+  const dark = variant === 'primary' || variant === 'danger';
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: busy, busy }}
-      disabled={busy}
+      accessibilityState={{ disabled: off, busy }}
+      disabled={off}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        plain && styles.plainButton,
+        small && styles.buttonSmall,
+        variant === 'secondary' && styles.buttonSecondary,
+        variant === 'ghost' && styles.buttonGhost,
+        variant === 'danger' && styles.buttonDanger,
+        disabled && styles.buttonDisabled,
         (pressed || busy) && styles.pressed,
       ]}
     >
-      {busy && <ActivityIndicator color={plain ? colors.ink : colors.ivory} />}
-      <Text style={[styles.buttonText, plain && styles.plainButtonText]}>
+      {busy && (
+        <ActivityIndicator
+          color={dark ? colors.ivory : colors.ink}
+          size="small"
+        />
+      )}
+      <Text
+        style={[
+          styles.buttonText,
+          small && styles.buttonTextSmall,
+          !dark && styles.buttonTextDark,
+          variant === 'ghost' && styles.buttonTextGhost,
+        ]}
+      >
         {title}
       </Text>
     </Pressable>
@@ -58,6 +128,7 @@ type FieldProps = ComponentProps<typeof TextInput> & {
 
 export function Field({ label, password = false, ...props }: FieldProps) {
   const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.field}>
@@ -80,101 +151,183 @@ export function Field({ label, password = false, ...props }: FieldProps) {
         accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholderTextColor={colors.muted}
+        onBlur={() => setFocused(false)}
+        onFocus={() => setFocused(true)}
+        placeholderTextColor={colors.faint}
         secureTextEntry={password && !visible}
-        style={styles.input}
         {...props}
+        style={[styles.input, focused && styles.inputFocused, props.style]}
       />
     </View>
   );
 }
 
-export function Message({ text, error }: { text: string; error: boolean }) {
+export function Message({
+  text,
+  error,
+  onClose,
+}: {
+  text: string;
+  error: boolean;
+  onClose?: () => void;
+}) {
   return (
-    <View
+    <Pressable
       accessibilityLiveRegion="assertive"
       accessibilityRole={error ? 'alert' : 'text'}
+      accessibilityHint={onClose ? 'Tap to close' : undefined}
+      disabled={!onClose}
+      onPress={onClose}
       style={[styles.message, error ? styles.messageError : styles.messageOk]}
     >
-      <Text style={error ? styles.messageErrorText : styles.messageOkText}>
+      <View
+        style={[
+          styles.messageMark,
+          { backgroundColor: error ? colors.error : colors.ready },
+        ]}
+      />
+      <Text
+        style={[
+          styles.messageText,
+          { color: error ? colors.error : '#1f5a40' },
+        ]}
+      >
         {text}
       </Text>
+    </Pressable>
+  );
+}
+
+export function Card({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: ComponentProps<typeof View>['style'];
+}) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function Tag({ text, tone = 'neutral' }: { text: string; tone?: Tone }) {
+  return (
+    <View style={[styles.tag, { backgroundColor: TONES[tone].background }]}>
+      <Text style={[styles.tagText, { color: TONES[tone].text }]}>{text}</Text>
     </View>
   );
+}
+
+/** Small uppercase label above a group, like "MY ROOMS". */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <Text style={styles.eyebrow}>{children}</Text>;
 }
 
 export const styles = StyleSheet.create({
   app: { flex: 1, backgroundColor: colors.walnut },
   flex: { flex: 1 },
-  header: {
-    alignItems: 'center',
-    backgroundColor: colors.walnut,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-  },
-  plate: {
-    backgroundColor: colors.brass,
-    borderRadius: 4,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-  },
-  plateText: {
-    color: colors.walnut,
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  content: {
-    alignSelf: 'center',
-    flexGrow: 1,
-    gap: 16,
-    maxWidth: 560,
-    padding: 16,
-    width: '100%',
-  },
   page: { backgroundColor: colors.ground, flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
+
+  // Top bar
+  topBar: {
+    alignItems: 'center',
+    backgroundColor: colors.walnut,
+    flexDirection: 'row',
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 10,
+  },
+  topBrand: { flex: 1, gap: 2 },
+  topHotel: { color: colors.ivory, fontSize: 18, fontWeight: '700' },
+  topSub: { color: colors.brass, fontSize: 13, fontWeight: '600' },
+  shiftPill: {
+    alignItems: 'center',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  shiftDot: { borderRadius: 4, height: 8, width: 8 },
+  shiftText: { fontSize: 13, fontWeight: '700' },
+  menuButton: {
+    alignItems: 'center',
+    borderColor: colors.walnutSoft,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 4,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  menuLine: {
+    backgroundColor: colors.ivory,
+    borderRadius: 1,
+    height: 2,
+    width: 18,
+  },
+
+  // Page content
+  scroll: { flexGrow: 1 },
+  content: {
+    alignSelf: 'center',
+    gap: 16,
+    maxWidth: 560,
+    paddingVertical: 20,
+    width: '100%',
+  },
+  noticeWrap: { paddingTop: 12 },
   card: {
     backgroundColor: colors.ivory,
     borderColor: colors.line,
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1,
     gap: 16,
     padding: 20,
   },
-  updateRow: { gap: 8 },
+  eyebrow: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
   title: { color: colors.ink, fontSize: 24, fontWeight: '700' },
-  subtitle: { color: colors.ink, fontSize: 18, fontWeight: '700' },
-  body: { color: colors.muted, fontSize: 16, lineHeight: 23 },
-  small: { color: colors.muted, fontSize: 13, textAlign: 'center' },
+  subtitle: { color: colors.ink, fontSize: 17, fontWeight: '700' },
+  body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  small: { color: colors.faint, fontSize: 13, textAlign: 'center' },
   status: { color: colors.ink, fontSize: 20, fontWeight: '700' },
   statusOn: { color: colors.ready },
+
+  // Forms
   field: { gap: 6 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  label: { color: colors.ink, fontSize: 15, fontWeight: '600' },
-  link: { color: colors.ink, fontSize: 15, textDecorationLine: 'underline' },
+  label: { color: colors.ink, fontSize: 14, fontWeight: '600' },
+  link: { color: colors.ink, fontSize: 14, textDecorationLine: 'underline' },
   hidden: { color: 'transparent', fontSize: 1 },
   input: {
-    backgroundColor: colors.ivory,
+    backgroundColor: '#fff',
     borderColor: colors.border,
-    borderRadius: 6,
+    borderRadius: 10,
     borderWidth: 1,
     color: colors.ink,
-    fontSize: 18,
+    fontSize: 17,
     minHeight: 52,
     paddingHorizontal: 14,
   },
+  inputFocused: { borderColor: colors.brass, borderWidth: 2 },
   codeInput: {
     fontSize: 28,
     fontWeight: '700',
     letterSpacing: 4,
     textAlign: 'center',
   },
+
+  // Buttons
   button: {
     alignItems: 'center',
     backgroundColor: colors.walnut,
     borderColor: colors.walnut,
-    borderRadius: 6,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 10,
@@ -183,57 +336,43 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  plainButton: { backgroundColor: colors.ivory, borderColor: colors.border },
-  pressed: { opacity: 0.65 },
-  buttonText: { color: colors.ivory, fontSize: 17, fontWeight: '700' },
-  plainButtonText: { color: colors.ink },
-  message: { borderRadius: 6, borderWidth: 1, padding: 14 },
-  messageError: { backgroundColor: '#fbeeea', borderColor: colors.error },
-  messageOk: { backgroundColor: '#eaf4ef', borderColor: colors.ready },
-  messageErrorText: { color: colors.error, fontSize: 16, lineHeight: 22 },
-  messageOkText: { color: '#1f5a40', fontSize: 16, lineHeight: 22 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    borderColor: colors.border,
-    borderRadius: 6,
-    borderWidth: 1,
-    minHeight: 48,
-    justifyContent: 'center',
+  buttonSmall: {
+    borderRadius: 10,
+    minHeight: 44,
     paddingHorizontal: 14,
-    backgroundColor: colors.ivory,
+    paddingVertical: 8,
   },
-  chipOn: { backgroundColor: colors.walnut, borderColor: colors.walnut },
-  chipText: { color: colors.ink, fontSize: 16, fontWeight: '600' },
-  chipTextOn: { color: colors.ivory },
-  roomRow: {
-    borderColor: colors.line,
-    borderRadius: 6,
+  buttonSecondary: {
+    backgroundColor: colors.ivory,
+    borderColor: colors.border,
+  },
+  buttonGhost: { backgroundColor: 'transparent', borderColor: 'transparent' },
+  buttonDanger: { backgroundColor: colors.error, borderColor: colors.error },
+  buttonDisabled: { backgroundColor: colors.line, borderColor: colors.line },
+  pressed: { opacity: 0.7 },
+  buttonText: { color: colors.ivory, fontSize: 17, fontWeight: '700' },
+  buttonTextSmall: { fontSize: 15 },
+  buttonTextDark: { color: colors.ink },
+  buttonTextGhost: { color: colors.muted, textDecorationLine: 'underline' },
+
+  // Messages and tags
+  message: {
+    alignItems: 'flex-start',
+    borderRadius: 12,
     borderWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
     padding: 14,
-    backgroundColor: colors.ivory,
   },
-  roomUrgent: { borderColor: colors.error, borderWidth: 2 },
-  roomTitle: { gap: 2 },
-  roomTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  urgent: {
-    backgroundColor: colors.error,
-    borderRadius: 4,
-    color: colors.ivory,
-    fontSize: 13,
-    fontWeight: '800',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+  messageError: { backgroundColor: colors.errorSoft, borderColor: '#efc9bf' },
+  messageOk: { backgroundColor: colors.readySoft, borderColor: '#bfdccd' },
+  messageMark: { borderRadius: 2, marginTop: 3, minHeight: 16, width: 4 },
+  messageText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  tag: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  sentBack: {
-    backgroundColor: '#fbeeea',
-    borderColor: colors.error,
-    borderRadius: 6,
-    borderWidth: 1,
-    color: colors.error,
-    fontSize: 16,
-    padding: 12,
-  },
-  thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  thumb: { borderRadius: 6, height: 72, width: 72 },
-  thumbFailed: { borderColor: colors.error, borderWidth: 3 },
+  tagText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.4 },
 });

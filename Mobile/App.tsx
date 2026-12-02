@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   ScrollView,
   StatusBar,
-  Text,
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -13,14 +12,15 @@ import HmsDevice from './specs/NativeHmsDevice';
 import { api, ApiError } from './src/api';
 import { Rooms } from './src/cleaning';
 import type { Credentials, Profile } from './src/api';
+import { Menu, TopBar } from './src/chrome';
 import {
-  HomeScreen,
   LoginScreen,
+  OffShiftScreen,
   PasswordScreen,
   SetupScreen,
 } from './src/screens';
-import { Button, colors, Message, styles } from './src/ui';
-import { Updates } from './src/updates';
+import { Button, colors, Message, styles, useLayout } from './src/ui';
+import { UpdateBanner, useUpdates } from './src/updates';
 
 const REFRESH_MS = 60000;
 
@@ -32,6 +32,9 @@ export default function App() {
   const [hotelName, setHotelName] = useState('Hotel Management');
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const updates = useUpdates();
+  const { gutter } = useLayout();
   const working = useRef(false);
 
   const signOut = useCallback(async () => {
@@ -234,16 +237,23 @@ export default function App() {
   /** For actions that end the login on the server too. */
   const leave = (path: 'shift/time-out' | 'logout') =>
     run(async () => {
-      const result = await api<{ message: string }>(
-        'POST',
-        path,
-        credentials!,
-      );
+      const result = await api<{ message: string }>('POST', path, credentials!);
 
       await signOut();
 
       return result.message;
     });
+
+  const banner = <UpdateBanner updates={updates} />;
+  const noticeView = notice && (
+    <View style={[styles.noticeWrap, { paddingHorizontal: gutter }]}>
+      <Message
+        text={notice.text}
+        error={notice.error}
+        onClose={() => setNotice(null)}
+      />
+    </View>
+  );
 
   let screen;
 
@@ -267,50 +277,53 @@ export default function App() {
         onLogout={() => leave('logout')}
       />
     );
-  } else {
-    const home = (
-      <HomeScreen
-        busy={busy}
-        profile={profile}
-        onTimeIn={timeIn}
-        onTimeOut={() => leave('shift/time-out')}
-        onLogout={() => leave('logout')}
-      />
-    );
-
-    screen = profile.timed_in_at ? (
-      <Rooms
-        busy={busy}
-        credentials={credentials}
-        run={run}
-        timeZone={profile.hotel.timezone}
-      >
-        {home}
-      </Rooms>
-    ) : (
-      home
-    );
+  } else if (!profile.timed_in_at) {
+    screen = <OffShiftScreen busy={busy} profile={profile} onTimeIn={timeIn} />;
   }
+
+  // Rooms has its own scrolling and a fixed button at the bottom.
+  const rooms = profile?.timed_in_at && !profile.user.must_change_password && (
+    <Rooms
+      banner={banner}
+      busy={busy}
+      credentials={credentials!}
+      run={run}
+      timeZone={profile.hotel.timezone}
+    />
+  );
 
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" />
-      <SafeAreaView style={styles.app}>
-        <View style={styles.header}>
-          <View style={styles.plate}>
-            <Text style={styles.plateText}>{hotelName}</Text>
-          </View>
-        </View>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.app}>
+        <TopBar
+          hotelName={hotelName}
+          profile={profile}
+          onMenu={() => setMenuOpen(true)}
+        />
         <KeyboardAvoidingView behavior="padding" style={styles.page}>
-          <ScrollView
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-          >
-            {notice && <Message text={notice.text} error={notice.error} />}
-            {screen}
-            <Updates />
-          </ScrollView>
+          {noticeView}
+          {rooms || (
+            <ScrollView
+              contentContainerStyle={styles.scroll}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={[styles.content, { paddingHorizontal: gutter }]}>
+                {banner}
+                {screen}
+              </View>
+            </ScrollView>
+          )}
         </KeyboardAvoidingView>
+        <Menu
+          busy={busy}
+          open={menuOpen}
+          profile={profile}
+          updates={updates}
+          onClose={() => setMenuOpen(false)}
+          onLogout={() => leave('logout')}
+          onTimeOut={() => leave('shift/time-out')}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );

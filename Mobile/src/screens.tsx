@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { Profile } from './api';
-import { Button, Field, styles } from './ui';
+import { Button, Card, Eyebrow, Field, styles } from './ui';
 
 type ScreenProps = { busy: boolean };
 
@@ -13,12 +13,15 @@ export function SetupScreen({
   const digits = code.replace(/\D/g, '');
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Set up this device</Text>
-      <Text style={styles.body}>
-        On the website, Front Office opens Setup, then Devices, and adds this
-        device. Enter the 8-digit code here.
-      </Text>
+    <Card>
+      <View style={styles.field}>
+        <Eyebrow>First time on this device</Eyebrow>
+        <Text style={styles.title}>Set up this device</Text>
+        <Text style={styles.body}>
+          Front Office opens Setup → Devices on the website and adds this
+          device. Enter the 8-digit code they give you.
+        </Text>
+      </View>
       <Field
         label="Setup code"
         keyboardType="number-pad"
@@ -26,15 +29,16 @@ export function SetupScreen({
         onChangeText={text => setCode(formatCode(text))}
         onSubmitEditing={() => onSubmit(digits)}
         placeholder="0000 0000"
-        style={[styles.input, styles.codeInput]}
+        style={styles.codeInput}
         value={code}
       />
       <Button
         title={busy ? 'Setting up…' : 'Set up device'}
         onPress={() => onSubmit(digits)}
         busy={busy}
+        disabled={digits.length !== 8}
       />
-    </View>
+    </Card>
   );
 }
 
@@ -47,8 +51,11 @@ export function LoginScreen({
   const submit = () => onSubmit(email.trim(), password);
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Log in</Text>
+    <Card>
+      <View style={styles.field}>
+        <Eyebrow>Housekeeping</Eyebrow>
+        <Text style={styles.title}>Log in</Text>
+      </View>
       <Field
         label="Email"
         autoComplete="email"
@@ -67,11 +74,12 @@ export function LoginScreen({
         title={busy ? 'Logging in…' : 'Log in'}
         onPress={submit}
         busy={busy}
+        disabled={!email.trim() || !password}
       />
-      <Text style={styles.body}>
+      <Text style={styles.small}>
         No account, or forgot your password? Ask your supervisor.
       </Text>
-    </View>
+    </Card>
   );
 }
 
@@ -88,11 +96,14 @@ export function PasswordScreen({
   const submit = () => onSubmit(password, confirmation);
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Choose a new password</Text>
-      <Text style={styles.body}>
-        Use at least 8 characters. It can't be your temporary password.
-      </Text>
+    <Card>
+      <View style={styles.field}>
+        <Eyebrow>One more step</Eyebrow>
+        <Text style={styles.title}>Choose a new password</Text>
+        <Text style={styles.body}>
+          Use at least 8 characters. It can't be your temporary password.
+        </Text>
+      </View>
       <Field
         label="New password"
         password
@@ -110,72 +121,46 @@ export function PasswordScreen({
         title={busy ? 'Saving…' : 'Save password'}
         onPress={submit}
         busy={busy}
+        disabled={password.length < 8 || !confirmation}
       />
-      <Button title="Log out" onPress={onLogout} busy={busy} plain />
-    </View>
+      <Button title="Log out" onPress={onLogout} busy={busy} variant="ghost" />
+    </Card>
   );
 }
 
-export function HomeScreen({
+/** Shown before the shift starts: rooms can only be assigned to people who are timed in. */
+export function OffShiftScreen({
   busy,
   profile,
   onTimeIn,
-  onTimeOut,
-  onLogout,
-}: ScreenProps & {
-  profile: Profile;
-  onTimeIn: () => void;
-  onTimeOut: () => void;
-  onLogout: () => void;
-}) {
-  const timedIn = profile.timed_in_at;
-
-  const confirmTimeOut = () =>
-    Alert.alert('Time out?', "You'll also be logged out.", [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Time out', onPress: onTimeOut },
-    ]);
-
-  const confirmLogout = () =>
-    timedIn
-      ? Alert.alert('Log out?', "You'll still be timed in.", [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log out', onPress: onLogout },
-        ])
-      : onLogout();
-
+}: ScreenProps & { profile: Profile; onTimeIn: () => void }) {
   return (
-    <View style={styles.card}>
-      <View>
-        <Text style={styles.title}>Hi, {profile.user.name}</Text>
-        <Text style={styles.body}>{profile.device_name}</Text>
+    <Card>
+      <View style={styles.field}>
+        <Eyebrow>{greeting()}</Eyebrow>
+        <Text style={styles.title}>{profile.user.name}</Text>
+        <Text style={styles.body}>
+          Time in to start your shift. Your rooms appear here once you're
+          assigned.
+        </Text>
       </View>
-      <Text style={[styles.status, timedIn ? styles.statusOn : null]}>
-        {timedIn
-          ? `Timed in since ${formatTime(timedIn, profile.hotel.timezone)}`
-          : "You're not timed in"}
-      </Text>
-      <Text style={styles.body}>
-        {timedIn
-          ? 'You can now be assigned rooms. Your rooms are listed below.'
-          : 'Time in so you can be assigned rooms.'}
-      </Text>
-      {timedIn ? (
-        <Button
-          title={busy ? 'Please wait…' : 'Time out'}
-          onPress={confirmTimeOut}
-          busy={busy}
-        />
-      ) : (
-        <Button
-          title={busy ? 'Please wait…' : 'Time in'}
-          onPress={onTimeIn}
-          busy={busy}
-        />
-      )}
-      <Button title="Log out" onPress={confirmLogout} busy={busy} plain />
-    </View>
+      <Button
+        title={busy ? 'Please wait…' : 'Time in'}
+        onPress={onTimeIn}
+        busy={busy}
+      />
+    </Card>
   );
+}
+
+function greeting(): string {
+  const hour = new Date().getHours();
+
+  return hour < 12
+    ? 'Good morning'
+    : hour < 18
+    ? 'Good afternoon'
+    : 'Good evening';
 }
 
 /** Adds the space while typing, so the code looks the same as on the website. */
@@ -186,11 +171,13 @@ function formatCode(text: string): string {
     .replace(/^(\d{4})(\d)/, '$1 $2');
 }
 
-function formatTime(value: string, timeZone: string): string {
-  return new Date(value).toLocaleString('en-US', {
+export function formatTime(value: string | null, timeZone: string): string {
+  if (!value) {
+    return '–';
+  }
+
+  return new Date(value).toLocaleTimeString('en-US', {
     timeZone,
-    month: 'short',
-    day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
   });

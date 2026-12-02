@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
 import HmsDevice from '../specs/NativeHmsDevice';
-import { Button, Message, styles } from './ui';
+import { Button, Card, Message, styles, Tag } from './ui';
 
 const LATEST_URL =
   'https://github.com/Jamrsx/hms-releases/releases/latest/download/latest-test.json';
@@ -32,8 +32,10 @@ async function fetchLatest(): Promise<Release | null> {
   return release.versionCode > HmsDevice.getVersionCode() ? release : null;
 }
 
+export type Updates = ReturnType<typeof useUpdates>;
+
 /** Checks when the app opens, when it comes back, and when the user asks. */
-export function Updates() {
+export function useUpdates() {
   const [release, setRelease] = useState<Release | null>(null);
   const [busy, setBusy] = useState<'checking' | 'downloading' | null>(null);
   const [message, setMessage] = useState<{
@@ -103,21 +105,41 @@ export function Updates() {
     }
   };
 
+  return { release, busy, message, check, update };
+}
+
+/** Shown on the main screen only when a new version is waiting. */
+export function UpdateBanner({ updates }: { updates: Updates }) {
+  const { release, busy, message, update } = updates;
+
+  if (!release) {
+    return null;
+  }
+
   return (
-    <View style={release ? styles.card : styles.updateRow}>
-      {release ? (
-        <>
-          <Text style={styles.subtitle}>
-            Version {release.version} is available
-          </Text>
-          <Text style={styles.body}>{release.notes}</Text>
-          <Button
-            title={busy === 'downloading' ? 'Downloading…' : 'Update'}
-            onPress={update}
-            busy={busy !== null}
-          />
-        </>
-      ) : (
+    <Card>
+      <View style={styles.flex}>
+        <Tag text="UPDATE" tone="brass" />
+      </View>
+      <Text style={styles.subtitle}>Version {release.version} is ready</Text>
+      <Text style={styles.body}>{release.notes}</Text>
+      {message && <Message text={message.text} error={message.error} />}
+      <Button
+        title={busy === 'downloading' ? 'Downloading…' : 'Update now'}
+        onPress={update}
+        busy={busy !== null}
+      />
+    </Card>
+  );
+}
+
+/** "Check for updates" and the version, for the menu and the sign-in screens. */
+export function UpdateCheck({ updates }: { updates: Updates }) {
+  const { release, busy, message, check } = updates;
+
+  return (
+    <View style={styles.field}>
+      {!release && (
         <Button
           title={busy === 'checking' ? 'Checking…' : 'Check for updates'}
           onPress={() => check(true)}
@@ -125,7 +147,9 @@ export function Updates() {
           plain
         />
       )}
-      {message && <Message text={message.text} error={message.error} />}
+      {!release && message && (
+        <Message text={message.text} error={message.error} />
+      )}
       <Text style={styles.small}>HMS Test {currentVersion}</Text>
     </View>
   );
