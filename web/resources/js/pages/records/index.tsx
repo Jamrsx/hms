@@ -119,7 +119,7 @@ export default function RecordsIndex({
     return (
         <>
             <Head title="Records" />
-            <div className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
+            <div className="hms-enter mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
                 <div className="mb-4">
                     <h1 className="text-xl font-semibold">Records</h1>
                     <p className="text-sm text-muted-foreground">

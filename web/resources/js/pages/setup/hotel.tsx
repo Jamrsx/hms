@@ -1,12 +1,12 @@
-import { Form, Head } from "@inertiajs/react";
-import HotelSettingController from "@/actions/App/Http/Controllers/Setup/HotelSettingController";
-import { Page } from "@/components/hms/page";
-import InputError from "@/components/input-error";
-import SetupNav from "@/components/setup-nav";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { formCardClass } from "@/lib/styles";
+import { Form, Head } from '@inertiajs/react';
+import HotelSettingController from '@/actions/App/Http/Controllers/Setup/HotelSettingController';
+import { Page } from '@/components/hms/page';
+import InputError from '@/components/input-error';
+import SetupNav from '@/components/setup-nav';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formCardClass } from '@/lib/styles';
 
 export default function Hotel({
     setting,
@@ -40,7 +40,7 @@ export default function Hotel({
                                 <Input
                                     id="name"
                                     name="name"
-                                    defaultValue={setting.name ?? ""}
+                                    defaultValue={setting.name ?? ''}
                                     required
                                 />
                                 <InputError message={errors.name} />
@@ -50,7 +50,7 @@ export default function Hotel({
                                 <Input
                                     id="address"
                                     name="address"
-                                    defaultValue={setting.address ?? ""}
+                                    defaultValue={setting.address ?? ''}
                                 />
                                 <InputError message={errors.address} />
                             </div>
@@ -59,7 +59,7 @@ export default function Hotel({
                                 <Input
                                     id="photo_areas"
                                     name="photo_areas"
-                                    defaultValue={setting.photo_areas ?? ""}
+                                    defaultValue={setting.photo_areas ?? ''}
                                     placeholder={defaultPhotoAreas}
                                 />
                                 <p className="text-sm text-muted-foreground">

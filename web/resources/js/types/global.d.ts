@@ -1,13 +1,13 @@
-import type { Auth } from "@/types/auth";
-import type { HmsNotification } from "@/types/notifications";
+import type { Auth } from '@/types/auth';
+import type { HmsNotification } from '@/types/notifications';
 
-declare module "react" {
+declare module 'react' {
     interface InputHTMLAttributes<T> {
         passwordrules?: string;
     }
 }
 
-declare module "@inertiajs/core" {
+declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             auth: Auth;

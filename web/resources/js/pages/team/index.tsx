@@ -177,7 +177,7 @@ export default function TeamIndex({ me, team, covering }: Props) {
     return (
         <>
             <Head title="Team" />
-            <div className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
+            <div className="hms-enter mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
                 <h1 className="text-xl font-semibold">Team</h1>
                 <p className="mb-4 text-sm text-muted-foreground">
                     {onShift} of {team.length} housekeepers on shift

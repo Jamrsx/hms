@@ -76,7 +76,7 @@ export default function HousekeepingIndex({
     return (
         <>
             <Head title="Housekeeping" />
-            <div className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
+            <div className="hms-enter mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
                 <h1 className="text-xl font-semibold">Housekeeping</h1>
                 <p className="mb-4 text-sm text-muted-foreground">
                     {workers.length} on shift · {inspections.length} waiting

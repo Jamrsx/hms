@@ -81,7 +81,7 @@ class StatusRecordController extends Controller
                 ->all(),
             'filterErrors' => collect($errors->messages())->map(fn (array $messages) => $messages[0])->all(),
             'options' => [
-                'rooms' => Room::query()->orderBy('number')->get(['id', 'number'])
+                'rooms' => Room::query()->get(['id', 'number'])->sortBy('number', SORT_NATURAL)->values()
                     ->map(fn (Room $room) => ['id' => $room->id, 'number' => $room->number])->values(),
                 'users' => User::query()->orderBy('name')->get(['id', 'name', 'is_active'])
                     ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->name, 'active' => (bool) $user->is_active])->values(),

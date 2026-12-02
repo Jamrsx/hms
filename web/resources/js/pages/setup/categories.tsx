@@ -1,20 +1,20 @@
-import { Form, Head, router } from "@inertiajs/react";
-import { useState } from "react";
-import CategoryController from "@/actions/App/Http/Controllers/Setup/CategoryController";
-import AlertError from "@/components/alert-error";
-import { DataTable } from "@/components/hms/data-table";
-import { Page } from "@/components/hms/page";
-import InputError from "@/components/input-error";
-import SetupNav from "@/components/setup-nav";
-import { Button } from "@/components/ui/button";
+import { Form, Head, router } from '@inertiajs/react';
+import { useState } from 'react';
+import CategoryController from '@/actions/App/Http/Controllers/Setup/CategoryController';
+import AlertError from '@/components/alert-error';
+import { DataTable } from '@/components/hms/data-table';
+import { Page } from '@/components/hms/page';
+import InputError from '@/components/input-error';
+import SetupNav from '@/components/setup-nav';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
     DialogHeader,
     DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 type CategoryRow = {
     id: number;
@@ -31,9 +31,9 @@ export default function Categories({
 }: {
     categories: CategoryRow[];
 }) {
-    const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
+    const [editing, setEditing] = useState<CategoryRow | 'new' | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
-    const category = editing && editing !== "new" ? editing : null;
+    const category = editing && editing !== 'new' ? editing : null;
 
     const remove = (row: CategoryRow) => {
         if (!confirm(`Delete ${row.name}?`)) {
@@ -44,7 +44,7 @@ export default function Categories({
         router.delete(CategoryController.destroy.url(row.id), {
             preserveScroll: true,
             onError: (errors) =>
-                setDeleteError(Object.values(errors).join(" ")),
+                setDeleteError(Object.values(errors).join(' ')),
         });
     };
 
@@ -59,7 +59,7 @@ export default function Categories({
 
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-base font-semibold">Categories</h2>
-                    <Button onClick={() => setEditing("new")}>
+                    <Button onClick={() => setEditing('new')}>
                         Add category
                     </Button>
                 </div>
@@ -89,8 +89,8 @@ export default function Categories({
                         {categories.map((row) => (
                             <tr key={row.id}>
                                 <td>{row.name}</td>
-                                <td>{row.bed_type ?? "-"}</td>
-                                <td>{row.max_guests ?? "-"}</td>
+                                <td>{row.bed_type ?? '-'}</td>
+                                <td>{row.max_guests ?? '-'}</td>
                                 <td>{row.rooms_count}</td>
                                 <td>
                                     <div className="flex justify-end gap-2">
@@ -131,11 +131,11 @@ export default function Categories({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
-                            {category ? "Edit category" : "Add category"}
+                            {category ? 'Edit category' : 'Add category'}
                         </DialogTitle>
                     </DialogHeader>
                     <Form
-                        key={category?.id ?? "new"}
+                        key={category?.id ?? 'new'}
                         {...(category
                             ? CategoryController.update.form(category.id)
                             : CategoryController.store.form())}
@@ -150,7 +150,7 @@ export default function Categories({
                                     <Input
                                         id="name"
                                         name="name"
-                                        defaultValue={category?.name ?? ""}
+                                        defaultValue={category?.name ?? ''}
                                         required
                                     />
                                     <InputError message={errors.name} />
@@ -160,7 +160,7 @@ export default function Categories({
                                     <Input
                                         id="bed_type"
                                         name="bed_type"
-                                        defaultValue={category?.bed_type ?? ""}
+                                        defaultValue={category?.bed_type ?? ''}
                                     />
                                     <InputError message={errors.bed_type} />
                                 </div>
@@ -174,7 +174,7 @@ export default function Categories({
                                         type="number"
                                         min={1}
                                         defaultValue={
-                                            category?.max_guests ?? ""
+                                            category?.max_guests ?? ''
                                         }
                                     />
                                     <InputError message={errors.max_guests} />
@@ -187,7 +187,7 @@ export default function Categories({
                                         id="description"
                                         name="description"
                                         defaultValue={
-                                            category?.description ?? ""
+                                            category?.description ?? ''
                                         }
                                     />
                                     <InputError message={errors.description} />
@@ -200,7 +200,7 @@ export default function Categories({
                                         id="photo_areas"
                                         name="photo_areas"
                                         defaultValue={
-                                            category?.photo_areas ?? ""
+                                            category?.photo_areas ?? ''
                                         }
                                         placeholder="Leave empty to use the hotel's list"
                                     />

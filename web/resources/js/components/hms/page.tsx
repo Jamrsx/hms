@@ -11,7 +11,7 @@ export function Page({
     children: ReactNode;
 }) {
     return (
-        <div className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
+        <div className="hms-enter mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
             <h1 className="text-xl font-semibold">{title}</h1>
             <p className="mb-4 text-sm text-muted-foreground">{description}</p>
             {children}

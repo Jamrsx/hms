@@ -88,7 +88,7 @@ class ProblemReportController extends Controller
                 'room' => isset($filters['room']) ? (string) $filters['room'] : '',
                 'mine' => $mine,
             ],
-            'rooms' => Room::query()->orderBy('number')->get(['id', 'number', 'status'])
+            'rooms' => Room::query()->get(['id', 'number', 'status'])->sortBy('number', SORT_NATURAL)->values()
                 ->map(fn (Room $room) => ['id' => $room->id, 'number' => $room->number, 'status' => $room->status->value])
                 ->values(),
             'housekeepers' => $user->isSupervisor()

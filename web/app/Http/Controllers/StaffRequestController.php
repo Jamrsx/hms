@@ -79,7 +79,7 @@ class StaffRequestController extends Controller
         return Inertia::render('requests/index', [
             'requests' => $requests,
             'filters' => ['tab' => $tab, 'status' => $filters['status'] ?? ''],
-            'rooms' => Room::query()->orderBy('number')->get(['id', 'number'])
+            'rooms' => Room::query()->get(['id', 'number'])->sortBy('number', SORT_NATURAL)->values()
                 ->map(fn (Room $room) => ['id' => $room->id, 'number' => $room->number])
                 ->values(),
             'people' => User::query()

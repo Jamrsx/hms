@@ -1,22 +1,22 @@
-import { Head, Link, router, usePage, usePoll } from "@inertiajs/react";
-import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { RoomPlate } from "@/components/hms/room-plate";
-import { postAction, SendBackDialog } from "@/components/hms/room-panel";
-import { StatusFob } from "@/components/hms/status-fob";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { RoomPlate } from '@/components/hms/room-plate';
+import { postAction, SendBackDialog } from '@/components/hms/room-panel';
+import { StatusFob } from '@/components/hms/status-fob';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
     DialogTitle,
-} from "@/components/ui/dialog";
-import { formatAgo, formatClock } from "@/lib/hms";
-import { cn } from "@/lib/utils";
-import { index as inspectionsIndex } from "@/routes/inspections";
-import { index as roomsIndex } from "@/routes/rooms";
-import { approve } from "@/routes/tasks";
-import type { InspectionRoom, ReviewPhoto } from "@/types/hms";
+} from '@/components/ui/dialog';
+import { formatAgo, formatClock } from '@/lib/hms';
+import { cn } from '@/lib/utils';
+import { index as inspectionsIndex } from '@/routes/inspections';
+import { index as roomsIndex } from '@/routes/rooms';
+import { approve } from '@/routes/tasks';
+import type { InspectionRoom, ReviewPhoto } from '@/types/hms';
 
 type Props = {
     rooms: InspectionRoom[];
@@ -28,17 +28,17 @@ type Props = {
 type Shot = ReviewPhoto & {
     room: string;
     area: string;
-    kind: "Before" | "After";
+    kind: 'Before' | 'After';
 };
 
-const POLLED = ["rooms"] as const;
+const POLLED = ['rooms'] as const;
 
 const toggleClass = (active: boolean) =>
     cn(
-        "inline-flex h-11 items-center rounded-md border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+        'inline-flex h-11 items-center rounded-md border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
         active
-            ? "border-hms-walnut bg-hms-walnut text-hms-shell-ink"
-            : "border-input bg-card hover:bg-accent",
+            ? 'border-hms-walnut bg-hms-walnut text-hms-shell-ink'
+            : 'border-input bg-card hover:bg-accent',
     );
 
 export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
@@ -80,7 +80,7 @@ export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
             ? document.querySelector(window.location.hash)
             : null;
 
-        target?.scrollIntoView({ behavior: "smooth", block: "start" });
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, []);
 
     const approveRoom = (room: InspectionRoom) =>
@@ -106,13 +106,13 @@ export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
                 ...photo,
                 room: room.number,
                 area: area.area,
-                kind: "Before" as const,
+                kind: 'Before' as const,
             })),
             ...area.after.map((photo) => ({
                 ...photo,
                 room: room.number,
                 area: area.area,
-                kind: "After" as const,
+                kind: 'After' as const,
             })),
         ]);
 
@@ -128,14 +128,14 @@ export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
     return (
         <>
             <Head title="Inspections" />
-            <div className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
+            <div className="hms-enter mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                     <div>
                         <h1 className="text-xl font-semibold">Inspections</h1>
                         <p className="text-sm text-muted-foreground">
-                            {rooms.length}{" "}
-                            {rooms.length === 1 ? "room" : "rooms"} waiting
-                            {canFilter && !all && " from your team"} · Compare
+                            {rooms.length}{' '}
+                            {rooms.length === 1 ? 'room' : 'rooms'} waiting
+                            {canFilter && !all && ' from your team'} · Compare
                             the before and after photos, then approve or send
                             back.
                         </p>
@@ -180,8 +180,8 @@ export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
                         <p className="font-semibold">All caught up</p>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {canFilter && !all
-                                ? "No rooms from your team are waiting for inspection."
-                                : "No rooms are waiting for inspection."}{" "}
+                                ? 'No rooms from your team are waiting for inspection.'
+                                : 'No rooms are waiting for inspection.'}{' '}
                             New ones appear here by themselves.
                         </p>
                     </div>
@@ -211,7 +211,7 @@ export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
                     onOpenChange={setSendBackOpen}
                     room={sendBack}
                     taskId={sendBack.taskId}
-                    housekeeper={sendBack.housekeeper ?? "the housekeeper"}
+                    housekeeper={sendBack.housekeeper ?? 'the housekeeper'}
                     reload={POLLED}
                 />
             )}
@@ -256,7 +256,7 @@ function ReviewCard({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b px-4 py-3 md:px-5">
                 <RoomPlate number={room.number} />
                 <StatusFob status={room.status} urgent={room.isUrgent} />
-                {room.taskType === "stay_over" && (
+                {room.taskType === 'stay_over' && (
                     <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
                         Stay-over clean
                     </span>
@@ -268,20 +268,20 @@ function ReviewCard({
                 )}
                 <span className="min-w-48 flex-1 text-sm">
                     <span className="font-semibold">
-                        {room.housekeeper ?? "Housekeeper"}
-                    </span>{" "}
+                        {room.housekeeper ?? 'Housekeeper'}
+                    </span>{' '}
                     finished
                     {review.finishedAt &&
                         ` ${formatAgo(review.finishedAt, now)}`}
                     <span className="block text-muted-foreground">
-                        {room.category ?? "No category"}
-                        {room.hasOpenProblem && " · open problem report"}
+                        {room.category ?? 'No category'}
+                        {room.hasOpenProblem && ' · open problem report'}
                     </span>
                 </span>
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     <Link
                         href={roomsIndex({ query: { room: room.id } })}
-                        className={buttonVariants({ variant: "ghost" })}
+                        className={buttonVariants({ variant: 'ghost' })}
                     >
                         Room details
                     </Link>
@@ -297,7 +297,7 @@ function ReviewCard({
                         disabled={busy}
                         onClick={onApprove}
                     >
-                        {busy ? "Approving…" : `Approve ${room.number}`}
+                        {busy ? 'Approving…' : `Approve ${room.number}`}
                     </Button>
                 </div>
             </div>
@@ -309,29 +309,29 @@ function ReviewCard({
                 <Stat label="Started">
                     {review.startedAt
                         ? formatClock(new Date(review.startedAt))
-                        : "–"}
+                        : '–'}
                 </Stat>
                 <Stat label="Finished">
                     {review.finishedAt
                         ? formatClock(new Date(review.finishedAt))
-                        : "–"}
+                        : '–'}
                 </Stat>
                 <Stat label="Promised time">
                     {review.etaAt ? (
                         <span
                             className={cn(
                                 review.lateMinutes > 0
-                                    ? "text-hms-urgent"
-                                    : "text-hms-ready",
+                                    ? 'text-hms-urgent'
+                                    : 'text-hms-ready',
                             )}
                         >
-                            {formatClock(new Date(review.etaAt))} ·{" "}
+                            {formatClock(new Date(review.etaAt))} ·{' '}
                             {review.lateMinutes > 0
                                 ? `${formatMinutes(review.lateMinutes)} late`
-                                : "on time"}
+                                : 'on time'}
                         </span>
                     ) : (
-                        "–"
+                        '–'
                     )}
                 </Stat>
             </dl>
@@ -347,8 +347,8 @@ function ReviewCard({
                     <>
                         {missingAfter.length > 0 && (
                             <p className="mb-3 text-sm font-medium text-hms-urgent">
-                                No after photo for{" "}
-                                {missingAfter.map((a) => a.area).join(", ")}.
+                                No after photo for{' '}
+                                {missingAfter.map((a) => a.area).join(', ')}.
                             </p>
                         )}
                         <div className="grid gap-3 lg:grid-cols-2">
@@ -478,16 +478,16 @@ function PhotoViewer({
         }
 
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === "ArrowRight") {
+            if (event.key === 'ArrowRight') {
                 move(1);
-            } else if (event.key === "ArrowLeft") {
+            } else if (event.key === 'ArrowLeft') {
                 move(-1);
             }
         };
 
-        window.addEventListener("keydown", onKey);
+        window.addEventListener('keydown', onKey);
 
-        return () => window.removeEventListener("keydown", onKey);
+        return () => window.removeEventListener('keydown', onKey);
     }, [viewer, move]);
 
     return (
@@ -544,7 +544,7 @@ function formatMinutes(minutes: number): string {
 InspectionsIndex.layout = {
     breadcrumbs: [
         {
-            title: "Inspections",
+            title: 'Inspections',
             href: inspectionsIndex(),
         },
     ],

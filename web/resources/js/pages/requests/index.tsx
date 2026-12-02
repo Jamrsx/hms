@@ -5,9 +5,15 @@ import { Page } from '@/components/hms/page';
 import { PageLinks, type Paginated } from '@/components/hms/page-links';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { formatDateTime } from '@/lib/hms';
-import { fieldClass, formCardClass, surfaceClass } from '@/lib/styles';
+import { fieldClass, surfaceClass } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 
 type RequestItem = {
@@ -63,6 +69,8 @@ export default function RequestsIndex({
     const { errors } = usePage().props;
     const [formKey, setFormKey] = useState(0);
     const [side, setSide] = useState('');
+    // The form opens on demand, so the requests themselves come first.
+    const [composeOpen, setComposeOpen] = useState(false);
 
     const filter = (change: Partial<Filters>) => {
         const next = { ...filters, ...change };
@@ -92,141 +100,177 @@ export default function RequestsIndex({
                     </p>
                 )}
 
-                <h2 className="mb-2 text-base font-semibold">Send a request</h2>
-                <Form
-                    key={formKey}
-                    {...StaffRequestController.store.form()}
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => {
-                        setFormKey((key) => key + 1);
-                        setSide('');
-                    }}
-                    className={cn(formCardClass, 'mb-8')}
-                >
-                    {({ processing, errors: formErrors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="to_side">To</Label>
-                                <select
-                                    id="to_side"
-                                    name="to_side"
-                                    required
-                                    value={side}
-                                    onChange={(event) =>
-                                        setSide(event.target.value)
-                                    }
-                                    className={fieldClass}
-                                >
-                                    <option value="" disabled>
-                                        Choose a side
-                                    </option>
-                                    <option value="front_office">
-                                        Front Office
-                                    </option>
-                                    <option value="housekeeping">
-                                        Housekeeping
-                                    </option>
-                                </select>
-                                <InputError message={formErrors.to_side} />
-                            </div>
+                <div className="mb-4 flex justify-end">
+                    <Button onClick={() => setComposeOpen(true)}>
+                        New request
+                    </Button>
+                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="to_user_id">
-                                    Person (optional)
-                                </Label>
-                                <select
-                                    id="to_user_id"
-                                    name="to_user_id"
-                                    defaultValue=""
-                                    className={fieldClass}
-                                >
-                                    <option value="">Whoever is on duty</option>
-                                    {people
-                                        .filter(
-                                            (person) =>
-                                                side === '' ||
-                                                person.side === side,
-                                        )
-                                        .map((person) => (
-                                            <option
-                                                key={person.id}
-                                                value={person.id}
-                                            >
-                                                {person.name}
+                <Dialog open={composeOpen} onOpenChange={setComposeOpen}>
+                    <DialogContent className="sm:max-w-2xl">
+                        <DialogTitle>New request</DialogTitle>
+                        <DialogDescription>
+                            Ask Front Office, the supervisor on duty, or one
+                            housekeeper. They are told right away.
+                        </DialogDescription>
+                        <Form
+                            key={formKey}
+                            {...StaffRequestController.store.form()}
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => {
+                                setFormKey((key) => key + 1);
+                                setSide('');
+                                setComposeOpen(false);
+                            }}
+                            className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>div]:grid-cols-1"
+                        >
+                            {({ processing, errors: formErrors }) => (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="to_side">To</Label>
+                                        <select
+                                            id="to_side"
+                                            name="to_side"
+                                            required
+                                            value={side}
+                                            onChange={(event) =>
+                                                setSide(event.target.value)
+                                            }
+                                            className={fieldClass}
+                                        >
+                                            <option value="" disabled>
+                                                Choose a side
                                             </option>
-                                        ))}
-                                </select>
-                                <InputError message={formErrors.to_user_id} />
-                            </div>
+                                            <option value="front_office">
+                                                Front Office
+                                            </option>
+                                            <option value="housekeeping">
+                                                Housekeeping
+                                            </option>
+                                        </select>
+                                        <InputError
+                                            message={formErrors.to_side}
+                                        />
+                                    </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="room_id">Room (optional)</Label>
-                                <select
-                                    id="room_id"
-                                    name="room_id"
-                                    defaultValue=""
-                                    className={fieldClass}
-                                >
-                                    <option value="">No room</option>
-                                    {rooms.map((room) => (
-                                        <option key={room.id} value={room.id}>
-                                            {room.number}
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError message={formErrors.room_id} />
-                            </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="to_user_id">
+                                            Person (optional)
+                                        </Label>
+                                        <select
+                                            id="to_user_id"
+                                            name="to_user_id"
+                                            defaultValue=""
+                                            className={fieldClass}
+                                        >
+                                            <option value="">
+                                                Whoever is on duty
+                                            </option>
+                                            {people
+                                                .filter(
+                                                    (person) =>
+                                                        side === '' ||
+                                                        person.side === side,
+                                                )
+                                                .map((person) => (
+                                                    <option
+                                                        key={person.id}
+                                                        value={person.id}
+                                                    >
+                                                        {person.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                        <InputError
+                                            message={formErrors.to_user_id}
+                                        />
+                                    </div>
 
-                            {housekeepers.length > 0 && (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="on_behalf_of_id">
-                                        Sent for (optional)
-                                    </Label>
-                                    <select
-                                        id="on_behalf_of_id"
-                                        name="on_behalf_of_id"
-                                        defaultValue=""
-                                        className={fieldClass}
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="room_id">
+                                            Room (optional)
+                                        </Label>
+                                        <select
+                                            id="room_id"
+                                            name="room_id"
+                                            defaultValue=""
+                                            className={fieldClass}
+                                        >
+                                            <option value="">No room</option>
+                                            {rooms.map((room) => (
+                                                <option
+                                                    key={room.id}
+                                                    value={room.id}
+                                                >
+                                                    {room.number}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError
+                                            message={formErrors.room_id}
+                                        />
+                                    </div>
+
+                                    {housekeepers.length > 0 && (
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="on_behalf_of_id">
+                                                Sent for (optional)
+                                            </Label>
+                                            <select
+                                                id="on_behalf_of_id"
+                                                name="on_behalf_of_id"
+                                                defaultValue=""
+                                                className={fieldClass}
+                                            >
+                                                <option value="">Myself</option>
+                                                {housekeepers.map(
+                                                    (housekeeper) => (
+                                                        <option
+                                                            key={housekeeper.id}
+                                                            value={
+                                                                housekeeper.id
+                                                            }
+                                                        >
+                                                            {housekeeper.name}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                            <InputError
+                                                message={
+                                                    formErrors.on_behalf_of_id
+                                                }
+                                            />
+                                        </div>
+                                    )}
+
+                                    <div className="grid gap-2 md:col-span-2">
+                                        <Label htmlFor="message">Message</Label>
+                                        <textarea
+                                            id="message"
+                                            name="message"
+                                            required
+                                            maxLength={500}
+                                            rows={3}
+                                            className={fieldClass}
+                                        />
+                                        <InputError
+                                            message={formErrors.message}
+                                        />
+                                    </div>
+
+                                    <Button
+                                        type="submit"
+                                        className="justify-self-start"
+                                        disabled={processing}
                                     >
-                                        <option value="">Myself</option>
-                                        {housekeepers.map((housekeeper) => (
-                                            <option
-                                                key={housekeeper.id}
-                                                value={housekeeper.id}
-                                            >
-                                                {housekeeper.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <InputError
-                                        message={formErrors.on_behalf_of_id}
-                                    />
-                                </div>
+                                        Send request
+                                    </Button>
+                                </>
                             )}
-
-                            <div className="grid gap-2 md:col-span-2">
-                                <Label htmlFor="message">Message</Label>
-                                <textarea
-                                    id="message"
-                                    name="message"
-                                    required
-                                    maxLength={500}
-                                    rows={3}
-                                    className={fieldClass}
-                                />
-                                <InputError message={formErrors.message} />
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="justify-self-start"
-                                disabled={processing}
-                            >
-                                Send request
-                            </Button>
-                        </>
-                    )}
-                </Form>
+                        </Form>
+                    </DialogContent>
+                </Dialog>
 
                 <div
                     role="tablist"

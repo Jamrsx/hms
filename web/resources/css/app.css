@@ -304,3 +304,25 @@
         animation: none;
     }
 }
+
+/* Pages and new cards ease in instead of popping, so changes are easy to follow. */
+@keyframes hms-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.hms-enter {
+    animation: hms-enter 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hms-enter {
+        animation: none;
+    }
+}
