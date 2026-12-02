@@ -15,6 +15,9 @@ import android.os.Build
 import android.os.UserManager
 import android.provider.Settings
 import android.util.Base64
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -119,18 +122,31 @@ object Kiosk {
         ComponentName(activity, MainActivity::class.java),
     )
     activity.startLockTask()
+    immersive(activity, true)
     return "locked"
   }
 
-  /** Called when the app comes to the front: a kiosk device locks itself again. */
-  fun resume(activity: Activity) {
-    if (isOn(activity) && isDeviceOwner(activity) && !isLocked(activity)) {
+  /** Hides the bottom navigation bar while kiosk is on. A swipe shows it briefly, but its buttons do nothing. */
+  fun immersive(activity: Activity, on: Boolean) {
+    val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+    if (on) {
+      controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      controller.hide(WindowInsetsCompat.Type.navigationBars())
+    } else {
+      controller.show(WindowInsetsCompat.Type.navigationBars())
+    }
+  }
+
+  /** Called when the app comes to the front: a kiosk device locks itself again. */  fun resume(activity: Activity) {
+    if (!isOn(activity) || !isDeviceOwner(activity)) return
+    if (!isLocked(activity)) {
       try {
         activity.startLockTask()
       } catch (e: Exception) {
         // Lock task is not allowed yet; the next start fixes it.
       }
     }
+    immersive(activity, true)
   }
 
   /** Leaves kiosk for now (for Front Office or IT). It comes back with Start kiosk. */
@@ -147,6 +163,7 @@ object Kiosk {
     if (isLocked(activity)) {
       activity.stopLockTask()
     }
+    immersive(activity, false)
   }
 
   /** Removes kiosk completely, so the device can be used normally and the app uninstalled. */

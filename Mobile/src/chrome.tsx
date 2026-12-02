@@ -95,7 +95,7 @@ export function Menu({
   onKiosk: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { wide } = useLayout();
+  const { roomy } = useLayout();
   const onShift = Boolean(profile?.timed_in_at);
 
   const then = (action: () => void) => () => {
@@ -133,7 +133,7 @@ export function Menu({
       <View
         style={[
           sheet.panel,
-          wide && sheet.panelWide,
+          roomy && sheet.panelWide,
           { paddingBottom: 20 + insets.bottom },
         ]}
       >

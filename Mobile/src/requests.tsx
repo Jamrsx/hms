@@ -285,7 +285,7 @@ const local = StyleSheet.create({
     borderRadius: 9,
     flex: 1,
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 38,
   },
   segmentOn: { backgroundColor: colors.walnut },
   segmentText: { color: colors.ink, fontSize: 15, fontWeight: '700' },

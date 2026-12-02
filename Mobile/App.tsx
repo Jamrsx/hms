@@ -26,6 +26,7 @@ import { UpdateBanner, useUpdates } from './src/updates';
 
 const REFRESH_MS = 60000;
 const IDLE_DIM_MS = 60000;
+const NOTICE_MS = 4000;
 
 type Notice = { text: string; error: boolean };
 
@@ -96,6 +97,13 @@ export default function App() {
 
         if (message) {
           setNotice({ text: message, error: false });
+          setTimeout(
+            () =>
+              setNotice(current =>
+                current?.text === message && !current.error ? null : current,
+              ),
+            NOTICE_MS,
+          );
         }
       } catch (error) {
         await fail(error);

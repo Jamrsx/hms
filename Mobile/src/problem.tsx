@@ -193,7 +193,7 @@ const local = StyleSheet.create({
     justifyContent: 'center',
     width: 96,
   },
-  addPlus: { color: colors.muted, fontSize: 28, fontWeight: '300' },
+  addPlus: { color: colors.muted, fontSize: 24, fontWeight: '300' },
   addText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   foot: {
     backgroundColor: colors.ivory,

@@ -25,4 +25,12 @@ class MainActivity : ReactActivity() {
     super.onResume()
     Kiosk.resume(this)
   }
+
+  /** The navigation bar comes back after the keyboard or a dialog; hide it again in kiosk. */
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus && Kiosk.isOn(this) && Kiosk.isDeviceOwner(this)) {
+      Kiosk.immersive(this, true)
+    }
+  }
 }

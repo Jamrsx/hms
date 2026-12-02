@@ -365,31 +365,9 @@ export function Rooms({
           />
         ) : (
           <>
-            <View style={local.listHeader}>
-              <View style={styles.flex}>
-                <Eyebrow>My rooms</Eyebrow>
-                <Text style={styles.title}>
-                  {tasks === null
-                    ? 'Loading…'
-                    : tasks.length === 0
-                    ? 'No rooms yet'
-                    : `${tasks.length} ${
-                        tasks.length === 1 ? 'room' : 'rooms'
-                      }`}
-                </Text>
-              </View>
-              <Button
-                title="Refresh"
-                onPress={() =>
-                  run(async () => {
-                    await load();
-                  })
-                }
-                busy={busy}
-                small
-                plain
-              />
-            </View>
+            {tasks === null && (
+              <Text style={styles.body}>Loading your rooms…</Text>
+            )}
             {tasks?.length === 0 && (
               <Card>
                 <Text style={styles.body}>
@@ -750,21 +728,24 @@ function RoomDetail({
           </Card>
         )}
 
-        <Button
-          title="Report a problem"
-          onPress={onProblem}
-          busy={busy}
-          plain
-        />
-
-        {task.type === 'stay_over' && task.status !== 'inspection' && (
+        <View style={local.secondary}>
           <Button
-            title="Do Not Disturb / refused"
-            onPress={onRefuse}
+            title="Report a problem"
+            onPress={onProblem}
             busy={busy}
-            variant="ghost"
+            small
+            plain
           />
-        )}
+          {task.type === 'stay_over' && task.status !== 'inspection' && (
+            <Button
+              title="Do Not Disturb / refused"
+              onPress={onRefuse}
+              busy={busy}
+              small
+              plain
+            />
+          )}
+        </View>
       </ScrollView>
 
       {action && (
@@ -882,7 +863,7 @@ function AreaGrid({
   onRetry: (photo: LocalPhoto) => void;
   onTake: (area: string) => void;
 }) {
-  const { wide } = useLayout();
+  const { wide, roomy } = useLayout();
   const [other, setOther] = useState<string | null>(null);
   const full = count >= max;
   const doneKeys = new Set(done.map(area => area.toLowerCase()));
@@ -895,7 +876,7 @@ function AreaGrid({
       area => !areas.some(item => item.toLowerCase() === area.toLowerCase()),
     );
   const tiles = [...areas, ...new Set(extra)];
-  const width = wide ? '31.5%' : '48%';
+  const width = wide ? '23.5%' : roomy ? '31.5%' : '48%';
 
   return (
     <View style={local.areaWrap}>
@@ -1011,16 +992,16 @@ function AreaGrid({
 /** The main action, fixed at the bottom of the screen. */
 function Footer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const { gutter } = useLayout();
+  const { gutter, roomy } = useLayout();
 
   return (
     <View
       style={[
         local.footer,
-        { paddingHorizontal: gutter, paddingBottom: 12 + insets.bottom },
+        { paddingHorizontal: gutter, paddingBottom: 10 + insets.bottom },
       ]}
     >
-      {children}
+      <View style={roomy ? local.footerWide : undefined}>{children}</View>
     </View>
   );
 }
@@ -1041,7 +1022,7 @@ const local = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 38,
   },
   tabOn: { backgroundColor: colors.ivory },
   tabText: { color: colors.muted, fontSize: 15, fontWeight: '700' },
@@ -1058,7 +1039,7 @@ const local = StyleSheet.create({
   listColumn: {
     borderRightColor: colors.line,
     borderRightWidth: 1,
-    width: 380,
+    width: 340,
   },
   listContent: { gap: 12, paddingBottom: 24 },
   listHeader: { alignItems: 'flex-end', flexDirection: 'row', gap: 12 },
@@ -1077,17 +1058,23 @@ const local = StyleSheet.create({
   roomStripe: { alignSelf: 'stretch', width: 6 },
   roomBody: { flex: 1, gap: 4, paddingHorizontal: 16, paddingVertical: 14 },
   roomTop: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  roomNumber: { color: colors.ink, fontSize: 26, fontWeight: '800' },
+  roomNumber: { color: colors.ink, fontSize: 21, fontWeight: '800' },
   tags: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tagsColumn: { alignItems: 'flex-end', gap: 6 },
   sentBackLine: { color: colors.error, fontSize: 14, fontWeight: '600' },
-  chevron: { color: colors.faint, fontSize: 30, paddingRight: 16 },
+  chevron: { color: colors.faint, fontSize: 24, paddingRight: 14 },
 
-  detailContent: { gap: 14, paddingBottom: 32 },
+  detailContent: {
+    alignSelf: 'center',
+    gap: 12,
+    maxWidth: 760,
+    paddingBottom: 24,
+    width: '100%',
+  },
   back: { alignSelf: 'flex-start', paddingVertical: 4 },
   backText: { color: colors.muted, fontSize: 16, fontWeight: '700' },
   detailHeader: { alignItems: 'flex-start', flexDirection: 'row', gap: 12 },
-  detailNumber: { color: colors.ink, fontSize: 32, fontWeight: '800' },
+  detailNumber: { color: colors.ink, fontSize: 26, fontWeight: '800' },
   sentBack: {
     backgroundColor: colors.errorSoft,
     borderColor: '#efc9bf',
@@ -1129,8 +1116,8 @@ const local = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     justifyContent: 'center',
-    minHeight: 48,
-    minWidth: 84,
+    minHeight: 40,
+    minWidth: 72,
     paddingHorizontal: 14,
   },
   chipOn: { backgroundColor: colors.walnut, borderColor: colors.walnut },
@@ -1151,9 +1138,9 @@ const local = StyleSheet.create({
     flexDirection: 'row',
     padding: 16,
   },
-  timerValue: { color: colors.cleaning, fontSize: 30, fontWeight: '800' },
+  timerValue: { color: colors.cleaning, fontSize: 24, fontWeight: '800' },
   timerSide: { alignItems: 'flex-end' },
-  timerEta: { color: colors.ink, fontSize: 20, fontWeight: '700' },
+  timerEta: { color: colors.ink, fontSize: 17, fontWeight: '700' },
 
   areaWrap: { gap: 12 },
   areaGrid: {
@@ -1175,14 +1162,14 @@ const local = StyleSheet.create({
   tileFailed: { borderColor: colors.error, borderWidth: 2 },
   tileOff: { opacity: 0.45 },
   tileOther: { borderStyle: 'dashed' },
-  tileImage: { height: 92, width: '100%' },
+  tileImage: { height: 80, width: '100%' },
   tilePlaceholder: {
     alignItems: 'center',
     backgroundColor: colors.ground,
-    height: 92,
+    height: 80,
     justifyContent: 'center',
   },
-  tilePlus: { color: colors.muted, fontSize: 30, fontWeight: '300' },
+  tilePlus: { color: colors.muted, fontSize: 24, fontWeight: '300' },
   tileLabelRow: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -1206,6 +1193,8 @@ const local = StyleSheet.create({
   tileHint: { color: colors.muted, fontSize: 12, paddingHorizontal: 10 },
   otherRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
 
+  secondary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  footerWide: { alignSelf: 'flex-end', gap: 6, maxWidth: 360, width: '100%' },
   footer: {
     backgroundColor: colors.ivory,
     borderTopColor: colors.line,
