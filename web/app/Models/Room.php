@@ -14,10 +14,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
  * @property string $number
+ * @property string $qr_code Fixed code printed on the room's QR sticker
  * @property int $floor_id
  * @property int|null $category_id
  * @property RoomStatus $status
@@ -42,6 +44,31 @@ class Room extends Model
         'status' => 'ready',
         'is_urgent' => false,
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Room $room): void {
+            $room->qr_code ??= Str::lower(Str::random(24));
+        });
+    }
+
+    /**
+     * The text inside the room's printed QR code.
+     */
+    public function qrPayload(): string
+    {
+        return 'HMS-ROOM:'.$this->qr_code;
+    }
+
+    /**
+     * The room a scanned QR code belongs to, or null when it isn't a room code.
+     */
+    public static function findByQr(string $scanned): ?self
+    {
+        $code = Str::after(trim($scanned), 'HMS-ROOM:');
+
+        return $code === '' ? null : self::query()->where('qr_code', $code)->first();
+    }
 
     /**
      * @return array<string, string>

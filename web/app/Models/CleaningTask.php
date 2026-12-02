@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Enums\CleaningTaskStatus;
 use App\Enums\CleaningTaskType;
+use Carbon\CarbonInterface;
 use Database\Factories\CleaningTaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -65,6 +67,32 @@ class CleaningTask extends Model
     protected function open(Builder $query): void
     {
         $query->whereIn('status', CleaningTaskStatus::open());
+    }
+
+    /**
+     * @return HasMany<CleaningPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(CleaningPhoto::class);
+    }
+
+    /**
+     * When this round of cleaning began: a send-back or a new assignment starts a new round, so older photos don't count.
+     */
+    public function roundStartedAt(): CarbonInterface
+    {
+        return $this->inspected_at !== null && $this->inspected_at->greaterThan($this->assigned_at)
+            ? $this->inspected_at
+            : $this->assigned_at;
+    }
+
+    /**
+     * Photos of one kind taken in this round.
+     */
+    public function roundPhotoCount(string $kind): int
+    {
+        return $this->photos()->where('kind', $kind)->where('created_at', '>=', $this->roundStartedAt())->count();
     }
 
     /**

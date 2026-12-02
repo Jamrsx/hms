@@ -39,6 +39,7 @@ Route::middleware(['auth', 'role:front_office'])->get('housekeeping', [Housekeep
 Route::middleware(['auth', 'role:front_office'])->prefix('setup')->name('setup.')->group(function () {
     Route::resource('floors', FloorController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('categories', CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('rooms/qr-codes', [RoomController::class, 'qrCodes'])->name('rooms.qr-codes');
     Route::resource('rooms', RoomController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
     Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');

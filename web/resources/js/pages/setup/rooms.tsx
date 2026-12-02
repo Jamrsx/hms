@@ -1,24 +1,24 @@
-import { Form, Head, router } from '@inertiajs/react';
-import { useState } from 'react';
-import RoomController from '@/actions/App/Http/Controllers/Setup/RoomController';
-import AlertError from '@/components/alert-error';
-import { DataTable } from '@/components/hms/data-table';
-import { Page } from '@/components/hms/page';
-import { RoomPlate } from '@/components/hms/room-plate';
-import { StatusFob } from '@/components/hms/status-fob';
-import InputError from '@/components/input-error';
-import SetupNav from '@/components/setup-nav';
-import { Button } from '@/components/ui/button';
+import { Form, Head, router } from "@inertiajs/react";
+import { useState } from "react";
+import RoomController from "@/actions/App/Http/Controllers/Setup/RoomController";
+import AlertError from "@/components/alert-error";
+import { DataTable } from "@/components/hms/data-table";
+import { Page } from "@/components/hms/page";
+import { RoomPlate } from "@/components/hms/room-plate";
+import { StatusFob } from "@/components/hms/status-fob";
+import InputError from "@/components/input-error";
+import SetupNav from "@/components/setup-nav";
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
     DialogHeader,
     DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { fieldClass } from '@/lib/styles';
-import type { RoomStatus } from '@/types/hms';
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { fieldClass } from "@/lib/styles";
+import type { RoomStatus } from "@/types/hms";
 
 type RoomRow = {
     id: number;
@@ -42,9 +42,9 @@ export default function Rooms({
     floors: Option[];
     categories: Option[];
 }) {
-    const [editing, setEditing] = useState<RoomRow | 'new' | null>(null);
+    const [editing, setEditing] = useState<RoomRow | "new" | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
-    const room = editing && editing !== 'new' ? editing : null;
+    const room = editing && editing !== "new" ? editing : null;
     const missingSetup = floors.length === 0;
 
     const remove = (row: RoomRow) => {
@@ -56,7 +56,7 @@ export default function Rooms({
         router.delete(RoomController.destroy.url(row.id), {
             preserveScroll: true,
             onError: (errors) =>
-                setDeleteError(Object.values(errors).join(' ')),
+                setDeleteError(Object.values(errors).join(" ")),
         });
     };
 
@@ -71,12 +71,23 @@ export default function Rooms({
 
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-base font-semibold">Rooms</h2>
-                    <Button
-                        onClick={() => setEditing('new')}
-                        disabled={missingSetup}
-                    >
-                        Add room
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button variant="outline" asChild>
+                            <a
+                                href={RoomController.qrCodes.url()}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                Print QR codes
+                            </a>
+                        </Button>
+                        <Button
+                            onClick={() => setEditing("new")}
+                            disabled={missingSetup}
+                        >
+                            Add room
+                        </Button>
+                    </div>
                 </div>
 
                 {missingSetup && (
@@ -113,7 +124,7 @@ export default function Rooms({
                                     <RoomPlate number={row.number} />
                                 </td>
                                 <td>{row.floor}</td>
-                                <td>{row.category ?? 'No category'}</td>
+                                <td>{row.category ?? "No category"}</td>
                                 <td>
                                     <StatusFob status={row.status} />
                                 </td>
@@ -156,11 +167,11 @@ export default function Rooms({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
-                            {room ? 'Edit room' : 'Add room'}
+                            {room ? "Edit room" : "Add room"}
                         </DialogTitle>
                     </DialogHeader>
                     <Form
-                        key={room?.id ?? 'new'}
+                        key={room?.id ?? "new"}
                         {...(room
                             ? RoomController.update.form(room.id)
                             : RoomController.store.form())}
@@ -175,7 +186,7 @@ export default function Rooms({
                                     <Input
                                         id="number"
                                         name="number"
-                                        defaultValue={room?.number ?? ''}
+                                        defaultValue={room?.number ?? ""}
                                         required
                                     />
                                     <InputError message={errors.number} />
@@ -207,7 +218,7 @@ export default function Rooms({
                                         id="category_id"
                                         name="category_id"
                                         className={fieldClass}
-                                        defaultValue={room?.category_id ?? ''}
+                                        defaultValue={room?.category_id ?? ""}
                                     >
                                         <option value="">No category</option>
                                         {categories.map((c) => (
@@ -223,7 +234,7 @@ export default function Rooms({
                                     <Input
                                         id="notes"
                                         name="notes"
-                                        defaultValue={room?.notes ?? ''}
+                                        defaultValue={room?.notes ?? ""}
                                     />
                                     <InputError message={errors.notes} />
                                 </div>
