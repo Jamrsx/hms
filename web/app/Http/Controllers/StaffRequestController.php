@@ -83,12 +83,16 @@ class StaffRequestController extends Controller
                 ->map(fn (Room $room) => ['id' => $room->id, 'number' => $room->number])
                 ->values(),
             'people' => User::query()
-                ->whereIn('role', [Role::FrontOffice, Role::Supervisor])
+                ->whereIn('role', [Role::FrontOffice, Role::Supervisor, Role::Housekeeper])
                 ->where('is_active', true)
                 ->whereKeyNot($user->id)
                 ->orderBy('name')
                 ->get()
-                ->map(fn (User $person) => ['id' => $person->id, 'name' => $person->name, 'side' => $person->isFrontOffice() ? 'front_office' : 'housekeeping'])
+                ->map(fn (User $person) => [
+                    'id' => $person->id,
+                    'name' => $person->isHousekeeper() ? "{$person->name} (housekeeper, in the app)" : $person->name,
+                    'side' => $person->isFrontOffice() ? 'front_office' : 'housekeeping',
+                ])
                 ->values(),
             'housekeepers' => $user->isSupervisor()
                 ? User::query()->where('role', Role::Housekeeper)->where('is_active', true)->orderBy('name')->get()

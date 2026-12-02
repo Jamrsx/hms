@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Alert,
@@ -14,6 +14,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HmsDevice from '../specs/NativeHmsDevice';
 import { api } from './api';
+import { ProblemSheet } from './problem';
+import { RequestsView } from './requests';
+import type { StaffRequest } from './requests';
 import type { Credentials } from './api';
 import { formatTime } from './screens';
 import {
@@ -28,7 +31,7 @@ import {
 } from './ui';
 import type { Tone } from './ui';
 
-const REFRESH_MS = 30000;
+const REFRESH_MS = 10000;
 const ETA_CHOICES = [15, 30, 45, 60, 90, 120];
 
 type Kind = 'before' | 'after';
@@ -79,12 +82,14 @@ export function Rooms({
   credentials,
   run,
   timeZone,
+  onAlert,
 }: {
   banner: ReactNode;
   busy: boolean;
   credentials: Credentials;
   run: Run;
   timeZone: string;
+  onAlert: (text: string) => void;
 }) {
   const { wide, gutter } = useLayout();
   const [tasks, setTasks] = useState<Task[] | null>(null);
@@ -95,15 +100,44 @@ export function Rooms({
   const [eta, setEta] = useState(30);
   const [photos, setPhotos] = useState<LocalPhoto[]>([]);
 
+  const [requests, setRequests] = useState<StaffRequest[]>([]);
+  const [tab, setTab] = useState<'rooms' | 'requests'>('rooms');
+  const [problemRoom, setProblemRoom] = useState<{
+    id: number;
+    number: string;
+  } | null>(null);
+  // What the last check saw, to tell what is new. Null until the first check.
+  const seen = useRef<{
+    tasks: Map<number, Task>;
+    requests: Map<number, StaffRequest>;
+  } | null>(null);
+
   const load = useCallback(
     () =>
-      api<{ tasks: Task[] }>('GET', 'rooms', credentials).then(result =>
-        setTasks(result.tasks),
-      ),
-    [credentials],
+      api<{ tasks: Task[]; requests: StaffRequest[] }>(
+        'GET',
+        'poll',
+        credentials,
+      ).then(result => {
+        const news = seen.current
+          ? whatIsNew(seen.current, result.tasks, result.requests)
+          : [];
+
+        seen.current = {
+          tasks: new Map(result.tasks.map(item => [item.id, item])),
+          requests: new Map(result.requests.map(item => [item.id, item])),
+        };
+        setTasks(result.tasks);
+        setRequests(result.requests);
+
+        if (news.length > 0) {
+          onAlert(news.join('\n'));
+        }
+      }),
+    [credentials, onAlert],
   );
 
-  // Keep the list fresh, so a room assigned on the web shows up without a tap.
+  // Check every 10 seconds, so a new room, urgent room or request shows up with a sound.
   useEffect(() => {
     load().catch(() => setTasks(current => current ?? []));
   }, [load]);
@@ -254,6 +288,9 @@ export function Rooms({
     );
 
   const task = tasks?.find(item => item.id === openId) ?? null;
+  const waiting = requests.filter(
+    item => item.incoming && item.status === 'open',
+  ).length;
 
   const list = (
     <View style={wide ? local.listColumn : styles.flex}>
@@ -261,48 +298,101 @@ export function Rooms({
         contentContainerStyle={[local.listContent, { padding: gutter }]}
       >
         {banner}
-        <View style={local.listHeader}>
-          <View style={styles.flex}>
-            <Eyebrow>My rooms</Eyebrow>
-            <Text style={styles.title}>
-              {tasks === null
-                ? 'Loading…'
-                : tasks.length === 0
-                ? 'No rooms yet'
-                : `${tasks.length} ${tasks.length === 1 ? 'room' : 'rooms'}`}
-            </Text>
-          </View>
-          <Button
-            title="Refresh"
-            onPress={() =>
-              run(async () => {
-                await load();
-              })
-            }
-            busy={busy}
-            small
-            plain
-          />
+        <View style={local.tabs} accessibilityRole="tablist">
+          {(
+            [
+              ['rooms', 'My rooms', tasks?.length ?? 0],
+              ['requests', 'Requests', waiting],
+            ] as const
+          ).map(([value, label, count]) => (
+            <Pressable
+              key={value}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === value }}
+              onPress={() => setTab(value)}
+              style={[local.tab, tab === value && local.tabOn]}
+            >
+              <Text style={[local.tabText, tab === value && local.tabTextOn]}>
+                {label}
+              </Text>
+              {count > 0 && (
+                <View
+                  style={[
+                    local.badge,
+                    value === 'requests' && local.badgeAlert,
+                  ]}
+                >
+                  <Text style={local.badgeText}>{count}</Text>
+                </View>
+              )}
+            </Pressable>
+          ))}
         </View>
-        {tasks?.length === 0 && (
-          <Card>
-            <Text style={styles.body}>
-              Rooms appear here as soon as your supervisor or Front Office
-              assigns them to you.
-            </Text>
-          </Card>
-        )}
-        {tasks?.map(item => (
-          <RoomCard
-            key={item.id}
-            selected={wide && item.id === openId}
-            task={item}
+        {tab === 'requests' ? (
+          <RequestsView
+            busy={busy}
+            credentials={credentials}
+            requests={requests}
+            rooms={(tasks ?? []).map(item => item.room)}
+            run={run}
             timeZone={timeZone}
-            onPress={() => setOpenId(item.id)}
+            onChange={next => {
+              setRequests(next);
+              if (seen.current) {
+                seen.current.requests = new Map(
+                  next.map(item => [item.id, item]),
+                );
+              }
+            }}
           />
-        ))}
+        ) : (
+          <>
+            <View style={local.listHeader}>
+              <View style={styles.flex}>
+                <Eyebrow>My rooms</Eyebrow>
+                <Text style={styles.title}>
+                  {tasks === null
+                    ? 'Loading…'
+                    : tasks.length === 0
+                    ? 'No rooms yet'
+                    : `${tasks.length} ${
+                        tasks.length === 1 ? 'room' : 'rooms'
+                      }`}
+                </Text>
+              </View>
+              <Button
+                title="Refresh"
+                onPress={() =>
+                  run(async () => {
+                    await load();
+                  })
+                }
+                busy={busy}
+                small
+                plain
+              />
+            </View>
+            {tasks?.length === 0 && (
+              <Card>
+                <Text style={styles.body}>
+                  Rooms appear here as soon as your supervisor or Front Office
+                  assigns them to you.
+                </Text>
+              </Card>
+            )}
+            {tasks?.map(item => (
+              <RoomCard
+                key={item.id}
+                selected={wide && item.id === openId}
+                task={item}
+                timeZone={timeZone}
+                onPress={() => setOpenId(item.id)}
+              />
+            ))}
+          </>
+        )}
       </ScrollView>
-      {tasks !== null && tasks.length > 0 && (
+      {tab === 'rooms' && tasks !== null && tasks.length > 0 && (
         <Footer>
           <Button title="Scan room QR" onPress={scanRoom} busy={busy} />
         </Footer>
@@ -324,6 +414,7 @@ export function Rooms({
       onFinish={() => finish(task)}
       onRefuse={() => refuse(task)}
       onRetry={photo => run(() => upload(task, photo))}
+      onProblem={() => setProblemRoom(task.room)}
       onScan={scanRoom}
       onStart={code => start(task, code)}
       onTake={(kind, area) => takePhoto(task, kind, area)}
@@ -337,14 +428,30 @@ export function Rooms({
     </View>
   );
 
+  const sheet = (
+    <ProblemSheet
+      busy={busy}
+      credentials={credentials}
+      room={problemRoom}
+      run={run}
+      onClose={() => setProblemRoom(null)}
+    />
+  );
+
   if (!wide) {
-    return task ? detail : list;
+    return (
+      <>
+        {task && tab === 'rooms' ? detail : list}
+        {sheet}
+      </>
+    );
   }
 
   return (
     <View style={local.split}>
       {list}
       <View style={styles.flex}>{detail}</View>
+      {sheet}
     </View>
   );
 }
@@ -423,6 +530,7 @@ function RoomDetail({
   onScan,
   onStart,
   onTake,
+  onProblem,
 }: {
   busy: boolean;
   code: string | null;
@@ -439,6 +547,7 @@ function RoomDetail({
   onScan: () => void;
   onStart: (code: string) => void;
   onTake: (kind: Kind, area: string) => void;
+  onProblem: () => void;
 }) {
   const { gutter } = useLayout();
   const tone = STATUS_TONE[task.status];
@@ -618,6 +727,13 @@ function RoomDetail({
             </Text>
           </Card>
         )}
+
+        <Button
+          title="Report a problem"
+          onPress={onProblem}
+          busy={busy}
+          plain
+        />
 
         {task.type === 'stay_over' && task.status !== 'inspection' && (
           <Button
@@ -889,6 +1005,34 @@ function Footer({ children }: { children: ReactNode }) {
 
 const local = StyleSheet.create({
   split: { flex: 1, flexDirection: 'row' },
+  tabs: {
+    backgroundColor: colors.line,
+    borderRadius: 12,
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+  },
+  tab: {
+    alignItems: 'center',
+    borderRadius: 9,
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  tabOn: { backgroundColor: colors.ivory },
+  tabText: { color: colors.muted, fontSize: 15, fontWeight: '700' },
+  tabTextOn: { color: colors.ink },
+  badge: {
+    alignItems: 'center',
+    backgroundColor: colors.muted,
+    borderRadius: 10,
+    minWidth: 20,
+    paddingHorizontal: 6,
+  },
+  badgeAlert: { backgroundColor: colors.error },
+  badgeText: { color: colors.ivory, fontSize: 12, fontWeight: '800' },
   listColumn: {
     borderRightColor: colors.line,
     borderRightWidth: 1,
@@ -1049,3 +1193,55 @@ const local = StyleSheet.create({
   },
   hint: { color: colors.muted, fontSize: 14, textAlign: 'center' },
 });
+
+/** Short messages for what changed since the last check. */
+function whatIsNew(
+  before: { tasks: Map<number, Task>; requests: Map<number, StaffRequest> },
+  tasks: Task[],
+  requests: StaffRequest[],
+): string[] {
+  const news: string[] = [];
+
+  for (const task of tasks) {
+    const old = before.tasks.get(task.id);
+
+    if (!old) {
+      news.push(
+        `New room: Room ${task.room.number}${
+          task.room.is_urgent ? ' (URGENT)' : ''
+        }`,
+      );
+    } else if (task.room.is_urgent && !old.room.is_urgent) {
+      news.push(`Room ${task.room.number} is now URGENT`);
+    } else if (old.status === 'inspection' && task.status === 'assigned') {
+      news.push(
+        `Room ${task.room.number} was sent back: ${task.send_back_note ?? ''}`,
+      );
+    }
+  }
+
+  for (const [id, old] of before.tasks) {
+    if (old.status === 'inspection' && !tasks.some(task => task.id === id)) {
+      news.push(`Room ${old.room.number} was approved. Good job!`);
+    }
+  }
+
+  for (const item of requests) {
+    const old = before.requests.get(item.id);
+
+    if (!old && item.incoming && item.status === 'open') {
+      news.push(`New request from ${item.from}: ${item.message}`);
+    } else if (
+      old &&
+      !item.incoming &&
+      old.status === 'open' &&
+      item.status === 'confirmed'
+    ) {
+      news.push(
+        `${item.confirmed_by ?? 'Someone'} got your request: ${item.message}`,
+      );
+    }
+  }
+
+  return news;
+}

@@ -50,7 +50,11 @@ class StoreStaffRequestRequest extends FormRequest
             if ($this->filled('to_user_id')) {
                 $person = $this->toUser();
 
-                if (! $person->is_active || $person->role !== $this->side()->receiverRole() || $person->is($this->user())) {
+                // A housekeeper can be named on the Housekeeping side: the request reaches their app.
+                $allowed = $person->role === $this->side()->receiverRole()
+                    || ($this->side() === RequestSide::Housekeeping && $person->isHousekeeper());
+
+                if (! $person->is_active || ! $allowed || $person->is($this->user())) {
                     $validator->errors()->add('to_user_id', 'Choose someone on the side you are sending to.');
                 }
             }

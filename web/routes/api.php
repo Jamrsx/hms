@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CleaningController;
 use App\Http\Controllers\Api\DeviceSetupController;
 use App\Http\Controllers\Api\ShiftController;
+use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::name('api.')->group(function () {
@@ -31,6 +32,12 @@ Route::name('api.')->group(function () {
             Route::post('tasks/{task}/start', [CleaningController::class, 'start'])->name('tasks.start');
             Route::post('tasks/{task}/finish', [CleaningController::class, 'finish'])->name('tasks.finish');
             Route::post('tasks/{task}/refuse', [CleaningController::class, 'refuse'])->name('tasks.refuse');
+
+            Route::get('poll', [TeamController::class, 'poll'])->name('poll');
+            Route::post('problems', [TeamController::class, 'problem'])->middleware('throttle:20,1')->name('problems.store');
+            Route::post('requests', [TeamController::class, 'send'])->middleware('throttle:20,1')->name('requests.store');
+            Route::post('requests/{staffRequest}/confirm', [TeamController::class, 'confirm'])->name('requests.confirm');
+            Route::post('requests/{staffRequest}/complete', [TeamController::class, 'complete'])->name('requests.complete');
         });
     });
 });

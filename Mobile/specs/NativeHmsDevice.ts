@@ -17,6 +17,11 @@ export interface Spec extends TurboModule {
   // Deletes the photos this app saved on the device.
   clearPhotos(): Promise<void>;
 
+  // Plays the notification sound and vibrates.
+  alert(): void;
+  // Keeps the screen on (during a shift) and dims it when idle.
+  setScreen(keepOn: boolean, dim: boolean): void;
+
   // Downloads a release APK, checks its SHA-256, then opens Android's installer.
   installUpdate(url: string, sha256: string): Promise<void>;
 }

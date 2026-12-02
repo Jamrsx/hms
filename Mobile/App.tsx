@@ -23,6 +23,7 @@ import { Button, colors, Message, styles, useLayout } from './src/ui';
 import { UpdateBanner, useUpdates } from './src/updates';
 
 const REFRESH_MS = 60000;
+const IDLE_DIM_MS = 60000;
 
 type Notice = { text: string; error: boolean };
 
@@ -245,6 +246,57 @@ export default function App() {
     });
 
   const banner = <UpdateBanner updates={updates} />;
+
+  // During a shift the screen stays on, and dims after a minute without a touch.
+  const onShift = Boolean(profile?.timed_in_at);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dimmed = useRef(false);
+
+  const wake = useCallback(() => {
+    if (!onShift) {
+      return;
+    }
+
+    if (dimmed.current || idleTimer.current === null) {
+      HmsDevice.setScreen(true, false);
+      dimmed.current = false;
+    }
+
+    if (idleTimer.current) {
+      clearTimeout(idleTimer.current);
+    }
+
+    idleTimer.current = setTimeout(() => {
+      HmsDevice.setScreen(true, true);
+      dimmed.current = true;
+    }, IDLE_DIM_MS);
+  }, [onShift]);
+
+  useEffect(() => {
+    if (onShift) {
+      wake();
+    } else {
+      HmsDevice.setScreen(false, false);
+      dimmed.current = false;
+    }
+
+    return () => {
+      if (idleTimer.current) {
+        clearTimeout(idleTimer.current);
+        idleTimer.current = null;
+      }
+    };
+  }, [onShift, wake]);
+
+  /** Something new arrived: sound, vibration, a bright screen and a message. */
+  const alertUser = useCallback(
+    (text: string) => {
+      HmsDevice.alert();
+      wake();
+      setNotice({ text, error: false });
+    },
+    [wake],
+  );
   const noticeView = notice && (
     <View style={[styles.noticeWrap, { paddingHorizontal: gutter }]}>
       <Message
@@ -288,6 +340,7 @@ export default function App() {
       busy={busy}
       credentials={credentials!}
       run={run}
+      onAlert={alertUser}
       timeZone={profile.hotel.timezone}
     />
   );
@@ -295,7 +348,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" />
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.app}>
+      <SafeAreaView
+        edges={['top', 'left', 'right']}
+        onTouchStart={wake}
+        style={styles.app}
+      >
         <TopBar
           hotelName={hotelName}
           profile={profile}

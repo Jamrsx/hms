@@ -1,0 +1,205 @@
+import { useState } from 'react';
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import HmsDevice from '../specs/NativeHmsDevice';
+import { api } from './api';
+import type { Credentials } from './api';
+import { Button, colors, Eyebrow, styles } from './ui';
+
+const MAX_PHOTOS = 3;
+const QUICK = ['Broken', 'Leaking', 'Not working', 'Stained', 'Missing'];
+
+type Run = (action: () => Promise<string | void>) => Promise<void>;
+
+/** Report a problem in a room, with up to 3 photos. Front Office sees it on the website. */
+export function ProblemSheet({
+  busy,
+  credentials,
+  room,
+  run,
+  onClose,
+}: {
+  busy: boolean;
+  credentials: Credentials;
+  room: { id: number; number: string } | null;
+  run: Run;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [description, setDescription] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+
+  const close = () => {
+    setDescription('');
+    setPhotos([]);
+    onClose();
+  };
+
+  const take = () =>
+    run(async () => {
+      const uri = await HmsDevice.takePhoto();
+
+      if (uri) {
+        setPhotos(current => [...current, uri].slice(0, MAX_PHOTOS));
+      }
+    });
+
+  const submit = () =>
+    run(async () => {
+      if (!room) {
+        return;
+      }
+
+      const form = new FormData();
+      form.append('room_id', String(room.id));
+      form.append('description', description.trim());
+      photos.forEach((uri, index) =>
+        form.append('photos[]', {
+          uri,
+          name: `problem-${index}.jpg`,
+          type: 'image/jpeg',
+        } as unknown as Blob),
+      );
+
+      const result = await api<{ message: string }>(
+        'POST',
+        'problems',
+        credentials,
+        form,
+      );
+
+      close();
+
+      return result.message;
+    });
+
+  return (
+    <Modal animationType="slide" onRequestClose={close} visible={room !== null}>
+      <View style={[local.page, { paddingTop: insets.top }]}>
+        <View style={local.head}>
+          <View style={styles.flex}>
+            <Eyebrow>Report a problem</Eyebrow>
+            <Text style={styles.title}>Room {room?.number}</Text>
+          </View>
+          <Button title="Cancel" onPress={close} variant="ghost" small />
+        </View>
+        <ScrollView contentContainerStyle={local.body}>
+          <Text style={styles.body}>
+            Describe what is wrong, for example a broken lamp or a leaking tap.
+            Front Office and your supervisor will see it.
+          </Text>
+          <View style={local.quick}>
+            {QUICK.map(word => (
+              <Pressable
+                key={word}
+                accessibilityRole="button"
+                onPress={() =>
+                  setDescription(current =>
+                    current ? `${current.trim()} ${word.toLowerCase()}` : word,
+                  )
+                }
+                style={({ pressed }) => [local.chip, pressed && styles.pressed]}
+              >
+                <Text style={local.chipText}>{word}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextInput
+            accessibilityLabel="What is wrong"
+            autoFocus
+            maxLength={1000}
+            multiline
+            onChangeText={setDescription}
+            placeholder="What is wrong, and where?"
+            placeholderTextColor={colors.faint}
+            style={[styles.input, local.input]}
+            value={description}
+          />
+          <Text style={styles.subtitle}>
+            Photos ({photos.length} of {MAX_PHOTOS})
+          </Text>
+          <View style={local.photos}>
+            {photos.map(uri => (
+              <Image key={uri} source={{ uri }} style={local.photo} />
+            ))}
+            {photos.length < MAX_PHOTOS && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Take a photo of the problem"
+                disabled={busy}
+                onPress={take}
+                style={({ pressed }) => [local.add, pressed && styles.pressed]}
+              >
+                <Text style={local.addPlus}>+</Text>
+                <Text style={local.addText}>Photo</Text>
+              </Pressable>
+            )}
+          </View>
+        </ScrollView>
+        <View style={[local.foot, { paddingBottom: 12 + insets.bottom }]}>
+          <Button
+            title={busy ? 'Sending…' : 'Send report'}
+            onPress={submit}
+            busy={busy}
+            disabled={!description.trim()}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const local = StyleSheet.create({
+  page: { backgroundColor: colors.ground, flex: 1 },
+  head: {
+    alignItems: 'center',
+    backgroundColor: colors.ivory,
+    borderBottomColor: colors.line,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 16,
+  },
+  body: { gap: 14, padding: 16 },
+  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    backgroundColor: colors.errorSoft,
+    borderRadius: 999,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 14,
+  },
+  chipText: { color: colors.error, fontSize: 14, fontWeight: '700' },
+  input: { minHeight: 110, paddingTop: 12, textAlignVertical: 'top' },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  photo: { borderRadius: 10, height: 96, width: 96 },
+  add: {
+    alignItems: 'center',
+    backgroundColor: colors.ivory,
+    borderColor: colors.border,
+    borderRadius: 10,
+    borderStyle: 'dashed',
+    borderWidth: 1.5,
+    height: 96,
+    justifyContent: 'center',
+    width: 96,
+  },
+  addPlus: { color: colors.muted, fontSize: 28, fontWeight: '300' },
+  addText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
+  foot: {
+    backgroundColor: colors.ivory,
+    borderTopColor: colors.line,
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+});

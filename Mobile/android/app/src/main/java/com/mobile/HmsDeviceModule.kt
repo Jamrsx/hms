@@ -8,13 +8,18 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.view.WindowManager
 import androidx.core.content.FileProvider
 import com.facebook.react.bridge.BaseActivityEventListener
 import com.facebook.react.bridge.Promise
@@ -233,6 +238,49 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
     return file
   }
 
+  // Alerts and screen
+
+  /** The phone's notification sound and a short double buzz, for a new room, request or send-back. */
+  override fun alert() {
+    try {
+      val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+      RingtoneManager.getRingtone(context, uri)?.play()
+    } catch (e: Exception) {
+      // A missing sound must never stop the alert.
+    }
+
+    val pattern = longArrayOf(0, 300, 150, 300)
+    val vibrator =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        } else {
+          @Suppress("DEPRECATION") context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+    } else {
+      @Suppress("DEPRECATION") vibrator.vibrate(pattern, -1)
+    }
+  }
+
+  /** Keeps the screen on during a shift, and dims it while nobody is touching it. */
+  override fun setScreen(keepOn: Boolean, dim: Boolean) {
+    val activity = context.currentActivity ?: return
+    activity.runOnUiThread {
+      val window = activity.window
+      if (keepOn) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      } else {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      }
+      window.attributes =
+          window.attributes.apply {
+            screenBrightness =
+                if (keepOn && dim) DIM_BRIGHTNESS else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+          }
+    }
+  }
+
   // App updates
 
   override fun installUpdate(url: String, sha256: String, promise: Promise) {
@@ -309,6 +357,7 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
     const val NAME = "HmsDevice"
     private const val REQUEST_PHOTO = 4801
     private const val MAX_PHOTO_SIDE = 1600
+    private const val DIM_BRIGHTNESS = 0.08f
     private const val KEY_ALIAS = "hms_secrets"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val RELEASES_URL = "https://github.com/Jamrsx/hms-releases/releases/download/"
