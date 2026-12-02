@@ -1,17 +1,23 @@
-import { Head, Link, usePoll } from '@inertiajs/react';
-import { Camera, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { ProofLineText, proofLines } from '@/components/hms/room-cubby';
-import { RoomPlate } from '@/components/hms/room-plate';
-import { StatusFob } from '@/components/hms/status-fob';
-import { formatAgo, formatStamp } from '@/lib/hms';
-import { dashboard } from '@/routes';
-import { index as roomsIndex } from '@/routes/rooms';
-import type { RoomCard } from '@/types/hms';
+import { Head, Link, usePoll } from "@inertiajs/react";
+import { Camera, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ProofLineText, proofLines } from "@/components/hms/room-cubby";
+import { RoomPlate } from "@/components/hms/room-plate";
+import { StatusFob } from "@/components/hms/status-fob";
+import { buttonVariants } from "@/components/ui/button";
+import { formatAgo, formatStamp } from "@/lib/hms";
+import { cn } from "@/lib/utils";
+import { dashboard } from "@/routes";
+import { index as inspectionsIndex } from "@/routes/inspections";
+import { index as roomsIndex } from "@/routes/rooms";
+import type { RoomCard } from "@/types/hms";
 
 type TimedInPerson = { id: number; name: string; since: string };
 
+type ActiveRoom = RoomCard & { taskStatus: "cleaning" | "inspection" };
+
 type Props = {
+    activeRooms: ActiveRoom[];
     occupancy: { occupied: number; total: number; percent: number };
     ready: number;
     notReady: number;
@@ -29,13 +35,14 @@ type Props = {
 };
 
 const DASHBOARD_PROPS = [
-    'occupancy',
-    'ready',
-    'notReady',
-    'urgentRooms',
-    'openProblems',
-    'housekeepersOnShift',
-    'supervisorsOnDuty',
+    "activeRooms",
+    "occupancy",
+    "ready",
+    "notReady",
+    "urgentRooms",
+    "openProblems",
+    "housekeepersOnShift",
+    "supervisorsOnDuty",
 ];
 
 const roomLink = (id: number) => roomsIndex({ query: { room: id } });
@@ -48,6 +55,7 @@ export default function Dashboard({
     openProblems,
     housekeepersOnShift,
     supervisorsOnDuty,
+    activeRooms,
 }: Props) {
     const [now, setNow] = useState(() => new Date());
 
@@ -115,10 +123,12 @@ export default function Dashboard({
                         <p className="mt-3 text-sm text-muted-foreground">
                             {supervisorsOnDuty.length > 0
                                 ? `Supervisors on duty: ${supervisorsOnDuty.length}`
-                                : 'No supervisor on duty. Front Office covers inspections.'}
+                                : "No supervisor on duty. Front Office covers inspections."}
                         </p>
                     </div>
                 </section>
+
+                <ActiveRooms rooms={activeRooms} now={now} />
 
                 <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <TimedInList
@@ -232,7 +242,7 @@ export default function Dashboard({
                                                     />
                                                     {problem.photoCount}
                                                     <span className="sr-only">
-                                                        {' '}
+                                                        {" "}
                                                         photos
                                                     </span>
                                                 </span>
@@ -294,7 +304,7 @@ function TimedInList({
                                 {person.name}
                             </span>
                             <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                                Time in{' '}
+                                Time in{" "}
                                 <span className="font-semibold text-foreground">
                                     {formatStamp(person.since, now)}
                                 </span>
@@ -310,8 +320,103 @@ function TimedInList({
 Dashboard.layout = {
     breadcrumbs: [
         {
-            title: 'Dashboard',
+            title: "Dashboard",
             href: dashboard(),
         },
     ],
 };
+
+/** Rooms being cleaned or waiting for inspection, with the next step one click away. */
+function ActiveRooms({ rooms, now }: { rooms: ActiveRoom[]; now: Date }) {
+    const waiting = rooms.filter((room) => room.taskStatus === "inspection");
+
+    return (
+        <section aria-labelledby="active-heading" className="mb-6">
+            <h2
+                id="active-heading"
+                className="mb-2 flex flex-wrap items-baseline gap-2 text-base font-semibold"
+            >
+                Housekeeping now
+                <span className="text-sm font-normal text-muted-foreground tabular-nums">
+                    {rooms.length - waiting.length} cleaning · {waiting.length}{" "}
+                    waiting inspection
+                </span>
+            </h2>
+            {rooms.length === 0 ? (
+                <p className="rounded-[10px] border border-dashed bg-card px-4 py-6 text-sm text-muted-foreground">
+                    No rooms are being cleaned or waiting for inspection.
+                </p>
+            ) : (
+                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {rooms.map((room) => {
+                        const [first, second] = proofLines(room, now);
+                        const inspect = room.taskStatus === "inspection";
+
+                        return (
+                            <li
+                                key={room.id}
+                                className={cn(
+                                    "flex flex-col gap-3 rounded-[10px] border bg-card p-4",
+                                    inspect && "border-hms-inspection/60",
+                                )}
+                            >
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <RoomPlate number={room.number} />
+                                    <StatusFob
+                                        status={
+                                            inspect ? "inspection" : "cleaning"
+                                        }
+                                        urgent={room.isUrgent}
+                                    />
+                                </div>
+                                <p className="text-sm">
+                                    <ProofLineText
+                                        line={first}
+                                        className="font-semibold"
+                                    />
+                                    <ProofLineText
+                                        line={second}
+                                        className="text-muted-foreground"
+                                    />
+                                </p>
+                                <div className="mt-auto flex flex-wrap gap-2">
+                                    {inspect ? (
+                                        <Link
+                                            href={`${inspectionsIndex.url({ query: { all: 1 } })}#room-${room.id}`}
+                                            className={buttonVariants({
+                                                className: "h-11 px-5",
+                                            })}
+                                        >
+                                            Inspect room {room.number}
+                                        </Link>
+                                    ) : (
+                                        <Link
+                                            href={roomLink(room.id)}
+                                            className={buttonVariants({
+                                                variant: "outline",
+                                                className: "h-11 px-4",
+                                            })}
+                                        >
+                                            View progress
+                                        </Link>
+                                    )}
+                                    {inspect && (
+                                        <Link
+                                            href={roomLink(room.id)}
+                                            className={buttonVariants({
+                                                variant: "ghost",
+                                                className: "h-11",
+                                            })}
+                                        >
+                                            Room details
+                                        </Link>
+                                    )}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </section>
+    );
+}

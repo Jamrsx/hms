@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\HotelSetting;
 use App\Support\LocalUrl;
+use App\Support\NavBadges;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Inertia;
@@ -71,6 +72,8 @@ class HandleInertiaRequests extends Middleware
                     'timedOutAt' => $shift?->timed_out_at?->toIso8601String(),
                 ];
             },
+            // Always sent, even on a page's partial refresh, so the red counts stay current.
+            'badges' => Inertia::always(fn () => NavBadges::for($request->user())),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

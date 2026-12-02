@@ -74,6 +74,15 @@ export default function InspectionsIndex({ rooms, all, canFilter }: Props) {
 
     useEffect(() => setNow(new Date()), [rooms]);
 
+    // Opened from the dashboard's "Inspect room" button: go straight to that room.
+    useEffect(() => {
+        const target = window.location.hash
+            ? document.querySelector(window.location.hash)
+            : null;
+
+        target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, []);
+
     const approveRoom = (room: InspectionRoom) =>
         postAction(
             approve.url(room.taskId),
@@ -240,7 +249,10 @@ function ReviewCard({
     );
 
     return (
-        <li className="overflow-hidden rounded-[12px] border bg-card shadow-xs">
+        <li
+            id={`room-${room.id}`}
+            className="scroll-mt-24 overflow-hidden rounded-[12px] border bg-card shadow-xs target:ring-2 target:ring-hms-brass"
+        >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b px-4 py-3 md:px-5">
                 <RoomPlate number={room.number} />
                 <StatusFob status={room.status} urgent={room.isUrgent} />

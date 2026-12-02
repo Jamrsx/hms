@@ -1,99 +1,110 @@
-import type { InertiaLinkProps } from '@inertiajs/react';
-import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, Menu } from 'lucide-react';
-import { Breadcrumbs } from '@/components/breadcrumbs';
-import { DutyStrip } from '@/components/hms/duty-strip';
-import { NotificationBell } from '@/components/hms/notification-bell';
-import { Button } from '@/components/ui/button';
+import type { InertiaLinkProps } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
+import { ChevronDown, Menu } from "lucide-react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { DutyStrip } from "@/components/hms/duty-strip";
+import { NotificationBell } from "@/components/hms/notification-bell";
+import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
     Sheet,
     SheetContent,
     SheetHeader,
     SheetTitle,
     SheetTrigger,
-} from '@/components/ui/sheet';
-import { UserMenuContent } from '@/components/user-menu-content';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import { useInitials } from '@/hooks/use-initials';
-import { ROLE_LABELS } from '@/lib/hms';
-import { cn, toUrl } from '@/lib/utils';
-import { dashboard } from '@/routes';
-import { index as attendanceIndex } from '@/routes/attendance';
-import { index as housekeepingIndex } from '@/routes/housekeeping';
-import { index as inspectionsIndex } from '@/routes/inspections';
-import { index as problemsIndex } from '@/routes/problems';
-import { index as recordsIndex } from '@/routes/records';
-import { index as requestsIndex } from '@/routes/requests';
-import { index as roomsIndex } from '@/routes/rooms';
-import { index as setupDevices } from '@/routes/setup/devices';
-import { edit as setupHotel } from '@/routes/setup/hotel';
-import { index as setupRooms } from '@/routes/setup/rooms';
-import { index as staffIndex } from '@/routes/staff';
-import { index as teamIndex } from '@/routes/team';
-import type { BreadcrumbItem, Role } from '@/types';
+} from "@/components/ui/sheet";
+import { UserMenuContent } from "@/components/user-menu-content";
+import { useCurrentUrl } from "@/hooks/use-current-url";
+import { useInitials } from "@/hooks/use-initials";
+import { ROLE_LABELS } from "@/lib/hms";
+import { cn, toUrl } from "@/lib/utils";
+import { dashboard } from "@/routes";
+import { index as attendanceIndex } from "@/routes/attendance";
+import { index as housekeepingIndex } from "@/routes/housekeeping";
+import { index as inspectionsIndex } from "@/routes/inspections";
+import { index as problemsIndex } from "@/routes/problems";
+import { index as recordsIndex } from "@/routes/records";
+import { index as requestsIndex } from "@/routes/requests";
+import { index as roomsIndex } from "@/routes/rooms";
+import { index as setupDevices } from "@/routes/setup/devices";
+import { edit as setupHotel } from "@/routes/setup/hotel";
+import { index as setupRooms } from "@/routes/setup/rooms";
+import { index as staffIndex } from "@/routes/staff";
+import { index as teamIndex } from "@/routes/team";
+import type { BreadcrumbItem, Role } from "@/types";
 
-type Href = NonNullable<InertiaLinkProps['href']>;
+type Href = NonNullable<InertiaLinkProps["href"]>;
 
-type NavLink = { title: string; href: Href };
+type BadgeKey = "inspections" | "problems" | "requests";
+
+type NavLink = { title: string; href: Href; badge?: BadgeKey };
 
 type NavGroup = { title: string; items: NavLink[] };
 
 type NavEntry = NavLink | NavGroup;
 
 function navFor(role: Role | undefined): NavEntry[] {
-    if (role === 'supervisor') {
+    if (role === "supervisor") {
         return [
-            { title: 'Team', href: teamIndex() },
-            { title: 'Rooms', href: roomsIndex() },
-            { title: 'Inspections', href: inspectionsIndex() },
-            { title: 'Problems', href: problemsIndex() },
-            { title: 'Requests', href: requestsIndex() },
-            { title: 'My housekeepers', href: staffIndex() },
-            { title: 'Attendance', href: attendanceIndex() },
+            { title: "Team", href: teamIndex() },
+            { title: "Rooms", href: roomsIndex() },
+            {
+                title: "Inspections",
+                href: inspectionsIndex(),
+                badge: "inspections",
+            },
+            { title: "Problems", href: problemsIndex(), badge: "problems" },
+            { title: "Requests", href: requestsIndex(), badge: "requests" },
+            { title: "My housekeepers", href: staffIndex() },
+            { title: "Attendance", href: attendanceIndex() },
         ];
     }
 
     return [
-        { title: 'Dashboard', href: dashboard() },
-        { title: 'Rooms', href: roomsIndex() },
-        { title: 'Housekeeping', href: housekeepingIndex() },
-        { title: 'Problems', href: problemsIndex() },
-        { title: 'Requests', href: requestsIndex() },
-        { title: 'Records', href: recordsIndex() },
+        { title: "Dashboard", href: dashboard() },
+        { title: "Rooms", href: roomsIndex() },
+        { title: "Housekeeping", href: housekeepingIndex() },
         {
-            title: 'Setup',
+            title: "Inspections",
+            href: inspectionsIndex(),
+            badge: "inspections",
+        },
+        { title: "Problems", href: problemsIndex(), badge: "problems" },
+        { title: "Requests", href: requestsIndex(), badge: "requests" },
+        { title: "Records", href: recordsIndex() },
+        {
+            title: "Setup",
             items: [
-                { title: 'Floors & rooms', href: setupRooms() },
-                { title: 'Staff', href: staffIndex() },
-                { title: 'Attendance', href: attendanceIndex() },
-                { title: 'Devices', href: setupDevices() },
-                { title: 'Hotel', href: setupHotel() },
+                { title: "Floors & rooms", href: setupRooms() },
+                { title: "Staff", href: staffIndex() },
+                { title: "Attendance", href: attendanceIndex() },
+                { title: "Devices", href: setupDevices() },
+                { title: "Hotel", href: setupHotel() },
             ],
         },
     ];
 }
 
-const isGroup = (entry: NavEntry): entry is NavGroup => 'items' in entry;
+const isGroup = (entry: NavEntry): entry is NavGroup => "items" in entry;
 
 /** Setup pages share one prefix; the group is active on any of them. */
-const groupPrefixes = ['/setup', '/staff', '/attendance'];
+const groupPrefixes = ["/setup", "/staff", "/attendance"];
 
 type Props = {
     breadcrumbs?: BreadcrumbItem[];
 };
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
-    const { auth, hotel } = usePage().props;
+    const { auth, hotel, badges } = usePage().props;
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const getInitials = useInitials();
     const entries = navFor(auth.user.role);
-    const roleLabel = auth.user.role ? ROLE_LABELS[auth.user.role] : '';
+    const roleLabel = auth.user.role ? ROLE_LABELS[auth.user.role] : "";
 
     const linkActive = (href: Href) => {
         const path = toUrl(href);
@@ -166,7 +177,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
                     <Link
                         href={
-                            auth.user.role === 'supervisor'
+                            auth.user.role === "supervisor"
                                 ? teamIndex()
                                 : dashboard()
                         }
@@ -186,7 +197,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                     <DropdownMenuTrigger
                                         className={cn(
                                             navItemClass(groupActive(entry)),
-                                            'cursor-pointer gap-1',
+                                            "cursor-pointer gap-1",
                                         )}
                                     >
                                         {entry.title}
@@ -207,13 +218,13 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                                 <Link
                                                     href={item.href}
                                                     className={cn(
-                                                        'w-full cursor-pointer',
+                                                        "w-full cursor-pointer",
                                                         linkActive(item.href) &&
-                                                            'font-semibold',
+                                                            "font-semibold",
                                                     )}
                                                     aria-current={
                                                         linkActive(item.href)
-                                                            ? 'page'
+                                                            ? "page"
                                                             : undefined
                                                     }
                                                 >
@@ -232,11 +243,18 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                     )}
                                     aria-current={
                                         linkActive(entry.href)
-                                            ? 'page'
+                                            ? "page"
                                             : undefined
                                     }
                                 >
                                     {entry.title}
+                                    <NavCount
+                                        count={
+                                            entry.badge
+                                                ? badges?.[entry.badge]
+                                                : undefined
+                                        }
+                                    />
                                 </Link>
                             ),
                         )}
@@ -289,27 +307,46 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
 function navItemClass(active: boolean): string {
     return cn(
-        'relative inline-flex items-center px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hms-brass focus-visible:outline-solid',
+        "relative inline-flex items-center px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hms-brass focus-visible:outline-solid",
         "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:content-['']",
         active
-            ? 'font-semibold text-white after:bg-hms-brass'
-            : 'text-hms-shell-muted hover:text-white',
+            ? "font-semibold text-white after:bg-hms-brass"
+            : "text-hms-shell-muted hover:text-white",
     );
 }
 
 function MobileLink({ item, active }: { item: NavLink; active: boolean }) {
+    const { badges } = usePage().props;
+
     return (
         <Link
             href={item.href}
-            aria-current={active ? 'page' : undefined}
+            aria-current={active ? "page" : undefined}
             className={cn(
-                'flex h-11 items-center rounded-md px-3 text-[15px]',
+                "flex h-11 items-center rounded-md px-3 text-[15px]",
                 active
-                    ? 'bg-white/10 font-semibold text-white'
-                    : 'text-hms-shell-muted hover:bg-white/5 hover:text-white',
+                    ? "bg-white/10 font-semibold text-white"
+                    : "text-hms-shell-muted hover:bg-white/5 hover:text-white",
             )}
         >
             {item.title}
+            <NavCount count={item.badge ? badges?.[item.badge] : undefined} />
         </Link>
+    );
+}
+
+/** A red count of what is waiting, read out as "3 waiting". */
+function NavCount({ count }: { count: number | undefined }) {
+    if (!count) {
+        return null;
+    }
+
+    return (
+        <span
+            aria-label={`${count} waiting`}
+            className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-hms-urgent px-1.5 text-[11px] leading-none font-bold text-white tabular-nums"
+        >
+            {count > 99 ? "99+" : count}
+        </span>
     );
 }

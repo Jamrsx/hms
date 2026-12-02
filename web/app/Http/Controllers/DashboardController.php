@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CleaningTaskStatus;
 use App\Enums\ProblemReportStatus;
 use App\Enums\Role;
 use App\Enums\RoomStatus;
@@ -61,9 +62,29 @@ class DashboardController extends Controller
                     'photoCount' => $report->photos_count,
                 ])
                 ->all(),
+            'activeRooms' => fn () => $this->activeRooms(),
             'housekeepersOnShift' => fn () => $this->timedIn(Role::Housekeeper),
             'supervisorsOnDuty' => fn () => $this->timedIn(Role::Supervisor),
         ]);
+    }
+
+    /**
+     * Rooms being cleaned now or waiting for inspection, stay-overs included, inspection first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function activeRooms(): array
+    {
+        return RoomCards::withOpenProblem(Room::query()->with([...RoomCards::eagerLoads(), 'openTask']))
+            ->whereHas('openTask', fn (Builder $task) => $task->whereIn('status', [CleaningTaskStatus::Cleaning, CleaningTaskStatus::Inspection]))
+            ->get()
+            ->sortBy([
+                fn (Room $a, Room $b) => ($a->openTask->status === CleaningTaskStatus::Inspection ? 0 : 1) <=> ($b->openTask->status === CleaningTaskStatus::Inspection ? 0 : 1),
+                fn (Room $a, Room $b) => strnatcmp($a->number, $b->number),
+            ])
+            ->map(fn (Room $room) => RoomCards::fromRoom($room) + ['taskStatus' => $room->openTask->status->value])
+            ->values()
+            ->all();
     }
 
     /**

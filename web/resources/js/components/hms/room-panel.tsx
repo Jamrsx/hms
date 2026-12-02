@@ -1,4 +1,4 @@
-import { router, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import { ImageOff, TriangleAlert } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -6,7 +6,7 @@ import InputError from "@/components/input-error";
 import type { RoomOptions, RoomValues } from "@/components/hms/room-fields";
 import { RoomFields } from "@/components/hms/room-fields";
 import { StatusFob } from "@/components/hms/status-fob";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -34,6 +34,7 @@ import {
 } from "@/lib/hms";
 import { fieldClass, fileFieldClass } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { index as inspectionsIndex } from "@/routes/inspections";
 import { store as storeProblem } from "@/routes/problems";
 import {
     assign,
@@ -1459,6 +1460,21 @@ function RoleActions({
             >
                 Send back
             </Button>,
+        );
+    }
+
+    if (task?.status === "inspection" && (can.approve || can.sendBack)) {
+        buttons.push(
+            <Link
+                key="review"
+                href={`${inspectionsIndex.url({ query: { all: 1 } })}#room-${detail.id}`}
+                className={buttonVariants({
+                    variant: "outline",
+                    className: actionClass,
+                })}
+            >
+                Review photos
+            </Link>,
         );
     }
 
