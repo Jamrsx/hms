@@ -5,7 +5,7 @@ import { ProofLineText, proofLines } from '@/components/hms/room-cubby';
 import { RoomPlate } from '@/components/hms/room-plate';
 import { StatusFob } from '@/components/hms/status-fob';
 import { buttonVariants } from '@/components/ui/button';
-import { formatAgo, formatStamp } from '@/lib/hms';
+import { formatAgo, formatClock, formatStamp } from '@/lib/hms';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as inspectionsIndex } from '@/routes/inspections';
@@ -181,6 +181,17 @@ export default function Dashboard({
                                                         line={second}
                                                         className="text-muted-foreground"
                                                     />
+                                                    {(room.urgentNote ||
+                                                        room.urgentUntil) && (
+                                                        <span className="block text-hms-urgent">
+                                                            {room.urgentNote}
+                                                            {room.urgentNote &&
+                                                                room.urgentUntil &&
+                                                                ' · '}
+                                                            {room.urgentUntil &&
+                                                                `needed by ${formatClock(new Date(room.urgentUntil))}`}
+                                                        </span>
+                                                    )}
                                                 </span>
                                             </Link>
                                         </li>

@@ -28,6 +28,7 @@ import {
     BOARD_PROPS,
     etaFromClock,
     formatAgo,
+    formatClock,
     formatEta,
     formatStamp,
     ROOM_STATUS_META,
@@ -396,6 +397,134 @@ function NoteDialog({
     );
 }
 
+const NEEDED_IN = [15, 30, 45, 60, 90, 120];
+
+/** Marks a room urgent with an optional reason and a time it is needed by; the housekeeper sees both. */
+function UrgentDialog({
+    open,
+    onOpenChange,
+    roomNumber,
+    onSubmit,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    roomNumber: string;
+    onSubmit: (
+        data: { note: string | null; needed_in: number | null },
+        handlers: PostOptions,
+        setProcessing: (value: boolean) => void,
+    ) => void;
+}) {
+    const [note, setNote] = useState('');
+    const [neededIn, setNeededIn] = useState<number | null>(null);
+    const [errors, setErrors] = useState<Errors>({});
+    const [processing, setProcessing] = useState(false);
+
+    const close = (next: boolean) => {
+        if (!next) {
+            setNote('');
+            setNeededIn(null);
+            setErrors({});
+        }
+
+        onOpenChange(next);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={close}>
+            <DialogContent className="sm:max-w-md">
+                <form
+                    className="grid gap-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        onSubmit(
+                            { note: note.trim() || null, needed_in: neededIn },
+                            {
+                                onSuccess: () => close(false),
+                                onError: setErrors,
+                            },
+                            setProcessing,
+                        );
+                    }}
+                >
+                    <DialogHeader>
+                        <DialogTitle>
+                            Room {roomNumber}: guest waiting
+                        </DialogTitle>
+                        <DialogDescription>
+                            The housekeeper's tablet rings and the room moves to
+                            the top of their list.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-2">
+                        <Label htmlFor="urgent-note">Reason (optional)</Label>
+                        <input
+                            id="urgent-note"
+                            value={note}
+                            onChange={(event) => setNote(event.target.value)}
+                            maxLength={200}
+                            placeholder="Guest waiting at the lobby"
+                            className={fieldClass}
+                        />
+                        <InputError message={errors.note ?? errors.room} />
+                    </div>
+                    <div className="grid gap-2">
+                        <span className="text-sm font-medium">
+                            Needed in (optional)
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                            {NEEDED_IN.map((minutes) => (
+                                <button
+                                    key={minutes}
+                                    type="button"
+                                    aria-pressed={neededIn === minutes}
+                                    onClick={() =>
+                                        setNeededIn(
+                                            neededIn === minutes
+                                                ? null
+                                                : minutes,
+                                        )
+                                    }
+                                    className={cn(
+                                        'h-9 rounded-md border px-3 text-sm',
+                                        neededIn === minutes
+                                            ? 'border-hms-urgent bg-hms-urgent text-white'
+                                            : 'bg-card hover:bg-accent',
+                                    )}
+                                >
+                                    {minutes < 60
+                                        ? `${minutes} min`
+                                        : `${minutes / 60} h`}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className={actionClass}
+                            onClick={() => close(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="submit"
+                            className={cn(
+                                actionClass,
+                                'bg-hms-urgent text-white hover:bg-hms-urgent/90',
+                            )}
+                            disabled={processing}
+                        >
+                            Mark urgent
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 type SendBackDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -593,6 +722,7 @@ function ProblemDialog({
     housekeeper,
 }: ProblemDialogProps) {
     const [description, setDescription] = useState('');
+    const [kind, setKind] = useState('damaged');
     const [photos, setPhotos] = useState<File[]>([]);
     const [setOoo, setSetOoo] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
@@ -602,6 +732,7 @@ function ProblemDialog({
     const close = (next: boolean) => {
         if (!next) {
             setDescription('');
+            setKind('damaged');
             setPhotos([]);
             setSetOoo(false);
             setErrors({});
@@ -626,6 +757,7 @@ function ProblemDialog({
                             storeProblem.url(),
                             {
                                 room_id: room.id,
+                                kind,
                                 description: description.trim(),
                                 photos,
                                 on_behalf_of_id: housekeeper.id,
@@ -650,6 +782,20 @@ function ProblemDialog({
                             Front Office and housekeeping are notified.
                         </DialogDescription>
                     </DialogHeader>
+                    <div className="grid gap-2">
+                        <Label htmlFor="problem-kind">Type of problem</Label>
+                        <select
+                            id="problem-kind"
+                            value={kind}
+                            onChange={(event) => setKind(event.target.value)}
+                            className={fieldClass}
+                        >
+                            <option value="damaged">Damaged</option>
+                            <option value="missing">Missing item</option>
+                            <option value="repair">Needs repair</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
                     <div className="grid gap-2">
                         <Label htmlFor="problem-description">
                             What is the problem?
@@ -860,6 +1006,7 @@ type DialogName =
     | 'start'
     | 'eta'
     | 'problem'
+    | 'urgent'
     | null;
 
 type Props = {
@@ -1037,6 +1184,25 @@ export function RoomPanel({
                                     {formatEta(detail.etaAt, now)}
                                 </Fact>
                             )}
+                            {detail.etaAt && (
+                                <Fact label="Tell the guest">
+                                    Room {detail.number} will be ready at about{' '}
+                                    {formatClock(new Date(detail.etaAt))}.
+                                </Fact>
+                            )}
+                            {detail.isUrgent &&
+                                (detail.urgentNote || detail.urgentUntil) && (
+                                    <Fact label="Urgent">
+                                        <span className="text-hms-urgent">
+                                            {detail.urgentNote}
+                                            {detail.urgentNote &&
+                                                detail.urgentUntil &&
+                                                ' · '}
+                                            {detail.urgentUntil &&
+                                                `needed by ${formatClock(new Date(detail.urgentUntil))}`}
+                                        </span>
+                                    </Fact>
+                                )}
                             {task?.startedAt && task.status !== 'assigned' && (
                                 <Fact label="Started">
                                     {formatStamp(task.startedAt, now)}
@@ -1343,6 +1509,23 @@ export function RoomPanel({
                                         )
                                     }
                                 />
+                                <UrgentDialog
+                                    open={dialog === 'urgent'}
+                                    onOpenChange={closeDialog}
+                                    roomNumber={seen.number}
+                                    onSubmit={(data, handlers, setBusy) =>
+                                        postAction(
+                                            urgent.url(seen.id),
+                                            {
+                                                expected_status: seen.status,
+                                                urgent: true,
+                                                ...data,
+                                            },
+                                            handlers,
+                                            setBusy,
+                                        )
+                                    }
+                                />
                                 {seenTask && (
                                     <>
                                         <SendBackDialog
@@ -1555,7 +1738,7 @@ function RoleActions({
                         'border-hms-urgent text-hms-urgent hover:bg-hms-urgent hover:text-white sm:col-span-2',
                     )}
                     disabled={processing}
-                    onClick={() => act(urgent.url(detail.id), { urgent: true })}
+                    onClick={() => openDialog('urgent')}
                 >
                     Urgent request: guest waiting
                 </Button>

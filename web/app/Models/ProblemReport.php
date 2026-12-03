@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $room_id
+ * @property string $kind damaged, missing, repair or other
  * @property int $reported_by
  * @property int|null $on_behalf_of_id
  * @property string $description
@@ -27,11 +28,19 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['room_id', 'reported_by', 'on_behalf_of_id', 'description'])]
+#[Fillable(['room_id', 'kind', 'reported_by', 'on_behalf_of_id', 'description'])]
 class ProblemReport extends Model
 {
     /** @use HasFactory<ProblemReportFactory> */
     use HasFactory;
+
+    /** Kinds of problem, so Front Office can tell a missing item (to charge or report) from a repair. */
+    public const KINDS = [
+        'damaged' => 'Damaged',
+        'missing' => 'Missing item',
+        'repair' => 'Needs repair',
+        'other' => 'Other',
+    ];
 
     /**
      * @var array<string, mixed>

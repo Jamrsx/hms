@@ -10,6 +10,8 @@ use App\Actions\Requests\SendStaffRequest;
 use App\Enums\RequestSide;
 use App\Enums\StaffRequestStatus;
 use App\Http\Controllers\Controller;
+use App\Models\LocationPing;
+use App\Models\ProblemReport;
 use App\Models\Room;
 use App\Models\StaffRequest;
 use App\Models\User;
@@ -48,13 +50,15 @@ class TeamController extends Controller
         $validated = $request->validate([
             'room_id' => ['required', 'integer', Rule::exists('rooms', 'id')],
             'description' => ['required', 'string', 'max:1000'],
+            'kind' => ['nullable', Rule::in(array_keys(ProblemReport::KINDS))],
             'photos' => ['nullable', 'array', 'max:3'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
         $room = Room::query()->findOrFail($validated['room_id']);
         $user = $request->user();
 
-        $report = $submit->handle($room, $user, trim($validated['description']), $request->file('photos', []));
+        $report = $submit->handle($room, $user, trim($validated['description']), $request->file('photos', []), kind: $validated['kind'] ?? 'damaged');
+        LocationPing::record($user, 'problem', $room, $request->attributes->get('device'));
 
         Notification::send(
             $router->frontOfficeRecipients()->merge($router->housekeepingRecipients())->unique('id'),

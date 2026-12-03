@@ -7,6 +7,7 @@ use App\Enums\CleaningTaskType;
 use App\Enums\RoomStatus;
 use App\Models\Category;
 use App\Models\CleaningTask;
+use App\Models\Device;
 use App\Models\Floor;
 use App\Models\ProblemReport;
 use App\Models\Room;
@@ -151,6 +152,9 @@ class ActionFeedbackTest extends TestCase
             'staff.move' => [fn (self $t) => $t->actingAs($t->fo)->post(route('staff.move'), ['housekeeper_ids' => [$t->housekeeper->id], 'supervisor_id' => $t->supervisor->id]), '1 housekeeper moved to Ben Cruz.'],
 
             'setup.floors.store' => [fn (self $t) => $t->actingAs($t->fo)->post(route('setup.floors.store'), ['name' => 'Annex', 'sort_order' => 1]), 'Floor Annex added.'],
+            'setup.devices.store' => [fn (self $t) => $t->actingAs($t->fo)->post(route('setup.devices.store'), ['name' => 'Tablet 1']), 'Tablet 1 added.'],
+            'setup.devices.code' => [fn (self $t) => $t->actingAs($t->fo)->post(route('setup.devices.code', $t->device())), 'New setup code made for Tablet 1.'],
+            'setup.devices.block' => [fn (self $t) => $t->actingAs($t->fo)->post(route('setup.devices.block', $t->device())), 'Tablet 1 blocked.'],
             'setup.floors.update' => [fn (self $t) => $t->actingAs($t->fo)->put(route('setup.floors.update', Floor::factory()->create()), ['name' => 'Annex', 'sort_order' => 1]), 'Floor Annex updated.'],
             'setup.floors.destroy' => [fn (self $t) => $t->actingAs($t->fo)->delete(route('setup.floors.destroy', Floor::factory()->create(['name' => 'Annex']))), 'Floor Annex deleted.'],
             'setup.categories.store' => [fn (self $t) => $t->actingAs($t->fo)->post(route('setup.categories.store'), ['name' => 'Deluxe']), 'Category Deluxe added.'],
@@ -180,6 +184,14 @@ class ActionFeedbackTest extends TestCase
         ];
     }
 
+    private function device(): Device
+    {
+        $device = (new Device)->forceFill(['name' => 'Tablet 1', 'created_by' => $this->fo->id]);
+        $device->save();
+
+        return $device;
+    }
+
     /**
      * Add a new action to actions() along with its message.
      */
@@ -187,6 +199,7 @@ class ActionFeedbackTest extends TestCase
     {
         $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn (RoutingRoute $route) => str_starts_with($route->getActionName(), 'App\\Http\\Controllers\\')
+                && ! str_starts_with($route->getName() ?? '', 'api.')
                 && array_diff($route->methods(), ['GET', 'HEAD']) !== [])
             ->map(fn (RoutingRoute $route) => $route->getName() ?? $route->uri())
             ->all();

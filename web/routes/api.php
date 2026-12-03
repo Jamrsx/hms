@@ -32,6 +32,7 @@ Route::name('api.')->group(function () {
             Route::post('tasks/{task}/start', [CleaningController::class, 'start'])->name('tasks.start');
             Route::post('tasks/{task}/finish', [CleaningController::class, 'finish'])->name('tasks.finish');
             Route::post('tasks/{task}/refuse', [CleaningController::class, 'refuse'])->name('tasks.refuse');
+            Route::post('tasks/{task}/extend', [CleaningController::class, 'extend'])->name('tasks.extend');
 
             Route::get('poll', [TeamController::class, 'poll'])->name('poll');
             Route::post('problems', [TeamController::class, 'problem'])->middleware('throttle:20,1')->name('problems.store');

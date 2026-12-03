@@ -29,6 +29,7 @@ class StoreProblemReportRequest extends FormRequest
         return [
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'description' => ['required', 'string', 'max:1000'],
+            'kind' => ['nullable', 'in:'.implode(',', array_keys(ProblemReport::KINDS))],
             'photos' => ['required', 'array', 'min:1', 'max:5'],
             // `image` is left out on purpose: it rejects HEIC. `mimes` checks the file's real type.
             'photos.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic', 'max:8192'],

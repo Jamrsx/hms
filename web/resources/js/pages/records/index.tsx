@@ -4,7 +4,10 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { formatDateTime, ROOM_STATUS_META } from '@/lib/hms';
 import { fieldClass } from '@/lib/styles';
 import { cn } from '@/lib/utils';
-import { index as recordsIndex } from '@/routes/records';
+import {
+    exportMethod as exportUrl,
+    index as recordsIndex,
+} from '@/routes/records';
 import type { RoomStatus } from '@/types/hms';
 
 type RecordRow = {
@@ -120,12 +123,27 @@ export default function RecordsIndex({
         <>
             <Head title="Records" />
             <div className="hms-enter mx-auto w-full max-w-[1600px] px-4 pt-5 pb-10 md:px-7">
-                <div className="mb-4">
-                    <h1 className="text-xl font-semibold">Records</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Every change to a room or a shift, newest first. This
-                        log cannot be edited.
-                    </p>
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h1 className="text-xl font-semibold">Records</h1>
+                        <p className="text-sm text-muted-foreground">
+                            Every change to a room or a shift, newest first.
+                            This log cannot be edited.
+                        </p>
+                    </div>
+                    {/* A plain link: the browser downloads the file with the filters on screen. */}
+                    <a
+                        href={exportUrl.url({
+                            query: Object.fromEntries(
+                                Object.entries(filters).filter(
+                                    ([, value]) => value !== '',
+                                ),
+                            ),
+                        })}
+                        className={buttonVariants({ variant: 'outline' })}
+                    >
+                        Download for Excel
+                    </a>
                 </div>
 
                 <form

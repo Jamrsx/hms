@@ -27,6 +27,7 @@ import { dashboard } from '@/routes';
 import { index as attendanceIndex } from '@/routes/attendance';
 import { index as housekeepingIndex } from '@/routes/housekeeping';
 import { index as inspectionsIndex } from '@/routes/inspections';
+import { index as locationsIndex } from '@/routes/locations';
 import { index as problemsIndex } from '@/routes/problems';
 import { index as recordsIndex } from '@/routes/records';
 import { index as requestsIndex } from '@/routes/requests';
@@ -52,6 +53,7 @@ function navFor(role: Role | undefined): NavEntry[] {
     if (role === 'supervisor') {
         return [
             { title: 'Team', href: teamIndex() },
+            { title: 'Locations', href: locationsIndex() },
             { title: 'Rooms', href: roomsIndex() },
             {
                 title: 'Inspections',
@@ -69,6 +71,7 @@ function navFor(role: Role | undefined): NavEntry[] {
         { title: 'Dashboard', href: dashboard() },
         { title: 'Rooms', href: roomsIndex() },
         { title: 'Housekeeping', href: housekeepingIndex() },
+        { title: 'Locations', href: locationsIndex() },
         {
             title: 'Inspections',
             href: inspectionsIndex(),

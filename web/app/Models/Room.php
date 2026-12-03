@@ -28,6 +28,8 @@ use Illuminate\Support\Str;
  * @property bool $is_urgent
  * @property int|null $urgent_raised_by
  * @property Carbon|null $urgent_raised_at
+ * @property string|null $urgent_note Why the room is urgent, such as "Guest waiting at the lobby"
+ * @property Carbon|null $urgent_until When the urgent room is needed by
  * @property string|null $notes
  * @property-read bool|null $has_open_problem
  */
@@ -80,6 +82,7 @@ class Room extends Model
             'eta_at' => 'datetime',
             'is_urgent' => 'boolean',
             'urgent_raised_at' => 'datetime',
+            'urgent_until' => 'datetime',
         ];
     }
 

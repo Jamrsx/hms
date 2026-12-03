@@ -46,6 +46,8 @@ class RoomCards
             'category' => $room->category?->name,
             'status' => $room->status->value,
             'isUrgent' => $room->is_urgent,
+            'urgentNote' => $room->urgent_note,
+            'urgentUntil' => $room->urgent_until?->toIso8601String(),
             'housekeeper' => $room->currentHousekeeper?->name,
             'etaAt' => $room->eta_at?->toIso8601String(),
             'lastChange' => $last ? ['by' => $last->user->name, 'at' => $last->created_at->toIso8601String()] : null,

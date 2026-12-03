@@ -8,6 +8,7 @@ use App\Enums\CleaningTaskStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CleaningPhoto;
 use App\Models\CleaningTask;
+use App\Models\LocationPing;
 use App\Models\Room;
 use App\Models\User;
 use App\Notifications\RoomReadyForInspection;
@@ -49,6 +50,10 @@ class CleaningController extends Controller
     {
         $request->validate(['code' => ['required', 'string', 'max:100']]);
 
+        if ($room = Room::findByQr($request->string('code')->toString())) {
+            $this->ping($request, 'scan', $room);
+        }
+
         return response()->json(['task' => $this->present($this->taskForScan($request))]);
     }
 
@@ -83,6 +88,8 @@ class CleaningController extends Controller
             'taken_by' => $request->user()->id,
         ])->save();
 
+        $this->ping($request, 'photo', $task->room);
+
         return response()->json(['message' => 'Photo saved.', 'task' => $this->present($task)]);
     }
 
@@ -106,6 +113,7 @@ class CleaningController extends Controller
         }
 
         $task = $this->workflow->start($task, now()->addMinutes((int) $validated['eta_minutes']), $request->user());
+        $this->ping($request, 'start', $task->room);
 
         return response()->json(['message' => "Cleaning started in Room {$task->room->number}.", 'task' => $this->present($task)]);
     }
@@ -121,6 +129,7 @@ class CleaningController extends Controller
         }
 
         $task = $this->workflow->finish($task, $request->user());
+        $this->ping($request, 'finish', $task->room);
 
         Notification::send(
             $this->router->inspectionRecipients($request->user()),
@@ -131,6 +140,28 @@ class CleaningController extends Controller
     }
 
     /**
+     * "Need more time": moves the ETA later, so Front Office can give the guest a true answer.
+     */
+    public function extend(Request $request, CleaningTask $task): JsonResponse
+    {
+        $task = $this->ownTask($request, $task);
+        $validated = $request->validate(['minutes' => ['required', 'integer', 'in:10,15,30,45,60']]);
+
+        if ($task->status !== CleaningTaskStatus::Cleaning) {
+            throw ValidationException::withMessages(['eta' => 'You can only add time while cleaning.']);
+        }
+
+        // Add to the promised time, or to now when it has already passed.
+        $base = $task->eta_at !== null && $task->eta_at->isFuture() ? $task->eta_at->copy() : now();
+        $task = $this->workflow->updateEta($task, $base->addMinutes((int) $validated['minutes']), $request->user());
+
+        return response()->json([
+            'message' => "New finish time for Room {$task->room->number}: {$task->eta_at->format('g:i A')}.",
+            'task' => $this->present($task),
+        ]);
+    }
+
+    /**
      * Do Not Disturb or the guest refused service. Stay-over rooms only; no photos needed.
      */
     public function refuse(Request $request, CleaningTask $task): JsonResponse
@@ -138,6 +169,7 @@ class CleaningController extends Controller
         $task = $this->ownTask($request, $task);
 
         $task = $this->workflow->refuse($task, $request->user());
+        $this->ping($request, 'refuse', $task->room);
 
         return response()->json(['message' => "Room {$task->room->number} marked as Do Not Disturb / refused.", 'task' => $this->present($task)]);
     }
@@ -152,6 +184,12 @@ class CleaningController extends Controller
             ->where('housekeeper_id', $user->id)
             ->with('room.floor:id,name')
             ->get();
+    }
+
+    /** A check-in for the Where is everyone page. */
+    private function ping(Request $request, string $action, ?Room $room): void
+    {
+        LocationPing::record($request->user(), $action, $room, $request->attributes->get('device'));
     }
 
     private function ownTask(Request $request, CleaningTask $task): CleaningTask
@@ -217,7 +255,14 @@ class CleaningController extends Controller
 
         return [
             'id' => $task->id,
-            'room' => ['id' => $room->id, 'number' => $room->number, 'floor' => $room->floor?->name, 'is_urgent' => $room->is_urgent],
+            'room' => [
+                'id' => $room->id,
+                'number' => $room->number,
+                'floor' => $room->floor?->name,
+                'is_urgent' => $room->is_urgent,
+                'urgent_note' => $room->urgent_note,
+                'urgent_until' => $room->urgent_until?->toIso8601String(),
+            ],
             'type' => $task->type->value,
             'type_label' => $task->type->label(),
             'status' => $task->status->value,

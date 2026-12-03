@@ -53,6 +53,8 @@ class RoomActionController extends Controller
         $validated = $request->validate([
             'expected_status' => ['required', Rule::enum(RoomStatus::class)],
             'urgent' => ['required', 'boolean'],
+            'note' => ['nullable', 'string', 'max:200'],
+            'needed_in' => ['nullable', 'integer', 'in:15,30,45,60,90,120'],
         ]);
         $this->ensureCurrent($room, $validated['expected_status']);
 
@@ -63,7 +65,12 @@ class RoomActionController extends Controller
         }
 
         $wasUrgent = $room->is_urgent;
-        $room = $this->workflow->raiseUrgent($room, $request->user());
+        $room = $this->workflow->raiseUrgent(
+            $room,
+            $request->user(),
+            filled($validated['note'] ?? null) ? trim($validated['note']) : null,
+            isset($validated['needed_in']) ? now()->addMinutes((int) $validated['needed_in']) : null,
+        );
 
         if (! $wasUrgent) {
             Notification::send($this->urgentRecipients($room), new RoomUrgent($room, $request->user()->name));

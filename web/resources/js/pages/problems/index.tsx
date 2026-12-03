@@ -25,6 +25,8 @@ type Report = {
     id: number;
     room: { id: number; number: string; status: RoomStatus };
     description: string;
+    kind: string;
+    kind_label: string;
     status: 'open' | 'resolved';
     reported_by: string;
     on_behalf_of: string | null;
@@ -37,7 +39,8 @@ type Report = {
     can_set_out_of_order: boolean;
 };
 
-type Filters = { status: string; room: string; mine: boolean };
+type Filters = { status: string; room: string; mine: boolean; kind: string };
+type KindOption = { value: string; label: string };
 type RoomOption = { id: number; number: string; status: RoomStatus };
 type HousekeeperOption = { id: number; name: string };
 
@@ -49,11 +52,13 @@ export default function ProblemsIndex({
     filters,
     rooms,
     housekeepers,
+    kinds,
 }: {
     reports: Paginated<Report>;
     filters: Filters;
     rooms: RoomOption[];
     housekeepers: HousekeeperOption[];
+    kinds: KindOption[];
 }) {
     const { auth, errors } = usePage().props;
     const isSupervisor = auth.user.role === 'supervisor';
@@ -68,6 +73,7 @@ export default function ProblemsIndex({
                 status: next.status || undefined,
                 room: next.room || undefined,
                 mine: next.mine ? 1 : undefined,
+                kind: next.kind || undefined,
             },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -130,6 +136,25 @@ export default function ProblemsIndex({
                                     ))}
                                 </select>
                                 <InputError message={formErrors.room_id} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="kind">Type of problem</Label>
+                                <select
+                                    id="kind"
+                                    name="kind"
+                                    defaultValue="damaged"
+                                    className={fieldClass}
+                                >
+                                    {kinds.map((kind) => (
+                                        <option
+                                            key={kind.value}
+                                            value={kind.value}
+                                        >
+                                            {kind.label}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
                             <div className="grid gap-2 md:col-span-2">
@@ -237,6 +262,24 @@ export default function ProblemsIndex({
                         </select>
                     </div>
                     <div className="flex items-center gap-2">
+                        <Label htmlFor="filter-kind">Type</Label>
+                        <select
+                            id="filter-kind"
+                            value={filters.kind}
+                            onChange={(event) =>
+                                filter({ kind: event.target.value })
+                            }
+                            className={fieldClass}
+                        >
+                            <option value="">All types</option>
+                            {kinds.map((kind) => (
+                                <option key={kind.value} value={kind.value}>
+                                    {kind.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="flex items-center gap-2">
                         <Label htmlFor="filter-room">Room</Label>
                         <select
                             id="filter-room"
@@ -275,6 +318,16 @@ export default function ProblemsIndex({
                             <div className="mb-3 flex flex-wrap items-center gap-3">
                                 <RoomPlate number={report.room.number} />
                                 <StatusFob status={report.room.status} />
+                                <span
+                                    className={cn(
+                                        'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                        report.kind === 'missing'
+                                            ? 'bg-hms-urgent/10 text-hms-urgent'
+                                            : 'bg-muted text-muted-foreground',
+                                    )}
+                                >
+                                    {report.kind_label}
+                                </span>
                                 <span className="text-sm font-semibold">
                                     {report.status === 'open'
                                         ? 'Report open'

@@ -32,6 +32,8 @@ class RoomWorkflow
         'is_urgent' => false,
         'urgent_raised_by' => null,
         'urgent_raised_at' => null,
+        'urgent_note' => null,
+        'urgent_until' => null,
     ];
 
     public function __construct(private StatusRecorder $recorder) {}
@@ -216,9 +218,9 @@ class RoomWorkflow
         });
     }
 
-    public function raiseUrgent(Room $room, User $actor): Room
+    public function raiseUrgent(Room $room, User $actor, ?string $note = null, ?CarbonInterface $until = null): Room
     {
-        return $this->setUrgent($room, $actor, true);
+        return $this->setUrgent($room, $actor, true, $note, $until);
     }
 
     public function clearUrgent(Room $room, User $actor): Room
@@ -251,16 +253,26 @@ class RoomWorkflow
         });
     }
 
-    private function setUrgent(Room $room, User $actor, bool $urgent): Room
+    private function setUrgent(Room $room, User $actor, bool $urgent, ?string $note = null, ?CarbonInterface $until = null): Room
     {
-        return DB::transaction(function () use ($room, $actor, $urgent) {
+        return DB::transaction(function () use ($room, $actor, $urgent, $note, $until) {
             $room = $this->lockRoom(
                 $room,
                 [RoomStatus::Dirty, RoomStatus::Assigned, RoomStatus::Cleaning],
                 $urgent ? 'marked urgent' : 'cleared of urgent',
             );
 
+            $details = [
+                'urgent_note' => $urgent ? $note : null,
+                'urgent_until' => $urgent && $until !== null ? $this->inHotelTime($until) : null,
+            ];
+
+            // Already urgent: only the reason or the time it is needed by can change.
             if ($room->is_urgent === $urgent) {
+                if ($urgent) {
+                    $room->forceFill($details)->save();
+                }
+
                 return $room;
             }
 
@@ -268,9 +280,10 @@ class RoomWorkflow
                 'is_urgent' => $urgent,
                 'urgent_raised_by' => $urgent ? $actor->id : null,
                 'urgent_raised_at' => $urgent ? now() : null,
+                ...$details,
             ])->save();
 
-            $this->recorder->record($urgent ? StatusEvent::UrgentRaised : StatusEvent::UrgentCleared, $actor, $room);
+            $this->recorder->record($urgent ? StatusEvent::UrgentRaised : StatusEvent::UrgentCleared, $actor, $room, note: $urgent ? $note : null);
 
             return $room;
         });

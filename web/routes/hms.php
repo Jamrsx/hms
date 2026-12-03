@@ -6,6 +6,7 @@ use App\Http\Controllers\CleaningPhotoController;
 use App\Http\Controllers\CleaningTaskController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\InspectionController;
+use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProblemReportController;
 use App\Http\Controllers\RoomActionController;
@@ -36,6 +37,9 @@ Route::middleware(['auth', 'role:front_office,supervisor'])->get('inspections', 
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('cleaning-photos/{photo}', CleaningPhotoController::class)->name('cleaning-photos.show');
 
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('records', [StatusRecordController::class, 'index'])->name('records.index');
+Route::middleware(['auth', 'role:front_office,supervisor'])->get('records/export', [StatusRecordController::class, 'export'])->name('records.export');
+
+Route::middleware(['auth', 'role:front_office,supervisor'])->get('locations', [LocationController::class, 'index'])->name('locations.index');
 
 Route::middleware(['auth', 'role:front_office'])->get('housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping.index');
 

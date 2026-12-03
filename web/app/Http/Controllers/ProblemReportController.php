@@ -42,6 +42,7 @@ class ProblemReportController extends Controller
             'status' => ['nullable', Rule::enum(ProblemReportStatus::class)],
             'room' => ['nullable', 'integer'],
             'mine' => ['nullable', 'boolean'],
+            'kind' => ['nullable', Rule::in(array_keys(ProblemReport::KINDS))],
         ]);
         $mine = $user->isSupervisor() && $request->boolean('mine');
 
@@ -49,6 +50,7 @@ class ProblemReportController extends Controller
             ->with(['room:id,number,status', 'reporter:id,name', 'onBehalfOf:id,name', 'resolver:id,name', 'photos'])
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['room'] ?? null, fn (Builder $query, int $room) => $query->where('room_id', $room))
+            ->when($filters['kind'] ?? null, fn (Builder $query, string $kind) => $query->where('kind', $kind))
             ->when($mine, fn (Builder $query) => $query->where(
                 fn (Builder $query) => $query
                     ->where('reported_by', $user->id)
@@ -63,6 +65,8 @@ class ProblemReportController extends Controller
                 'id' => $report->id,
                 'room' => ['id' => $report->room_id, 'number' => $report->room->number, 'status' => $report->room->status->value],
                 'description' => $report->description,
+                'kind' => $report->kind,
+                'kind_label' => ProblemReport::KINDS[$report->kind] ?? 'Other',
                 'status' => $report->status->value,
                 'reported_by' => $report->reporter->name,
                 'on_behalf_of' => $report->onBehalfOf?->name,
@@ -87,7 +91,9 @@ class ProblemReportController extends Controller
                 'status' => $filters['status'] ?? '',
                 'room' => isset($filters['room']) ? (string) $filters['room'] : '',
                 'mine' => $mine,
+                'kind' => $filters['kind'] ?? '',
             ],
+            'kinds' => collect(ProblemReport::KINDS)->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values(),
             'rooms' => Room::query()->get(['id', 'number', 'status'])->sortBy('number', SORT_NATURAL)->values()
                 ->map(fn (Room $room) => ['id' => $room->id, 'number' => $room->number, 'status' => $room->status->value])
                 ->values(),
@@ -111,6 +117,7 @@ class ProblemReportController extends Controller
             $request->file('photos'),
             $request->onBehalfOf(),
             $request->boolean('set_out_of_order'),
+            $request->validated('kind') ?? 'damaged',
         );
 
         $recipients = $router->frontOfficeRecipients()

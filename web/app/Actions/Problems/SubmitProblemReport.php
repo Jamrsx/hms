@@ -31,14 +31,16 @@ class SubmitProblemReport
         array $photos,
         ?User $onBehalfOf = null,
         bool $setOutOfOrder = false,
+        string $kind = 'damaged',
     ): ProblemReport {
         $disk = Storage::disk('public');
         $written = [];
 
         try {
-            return DB::transaction(function () use ($room, $actor, $description, $photos, $onBehalfOf, $setOutOfOrder, $disk, &$written) {
+            return DB::transaction(function () use ($room, $actor, $description, $photos, $onBehalfOf, $setOutOfOrder, $kind, $disk, &$written) {
                 $report = ProblemReport::create([
                     'room_id' => $room->id,
+                    'kind' => $kind,
                     'reported_by' => $actor->id,
                     'on_behalf_of_id' => $onBehalfOf?->id,
                     'description' => $description,
