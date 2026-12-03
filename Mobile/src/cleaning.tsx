@@ -35,6 +35,8 @@ export type Task = {
     number: string;
     floor: string | null;
     is_urgent: boolean;
+    urgent_note: string | null;
+    urgent_until: string | null;
   };
   type: 'checkout' | 'stay_over';
   type_label: string;
@@ -271,6 +273,21 @@ export function Rooms({
       return result.message;
     });
 
+  /** "Need more time": moves the finish time later so Front Office can tell the guest. */
+  const extend = (task: Task, minutes: number) =>
+    run(async () => {
+      const result = await api<{ message: string; task: Task }>(
+        'POST',
+        `tasks/${task.id}/extend`,
+        credentials,
+        { minutes },
+      );
+
+      replace(result.task);
+
+      return result.message;
+    });
+
   const refuse = (task: Task) =>
     Alert.alert(
       `Room ${task.room.number}: Do Not Disturb?`,
@@ -417,6 +434,7 @@ export function Rooms({
       onRefuse={() => refuse(task)}
       onRetry={photo => run(() => upload(task, photo))}
       onProblem={() => setProblemRoom(task.room)}
+      onExtend={minutes => extend(task, minutes)}
       pullControl={pullControl}
       onScan={scanRoom}
       onStart={code => start(task, code)}
@@ -573,6 +591,11 @@ function RoomTile({
         ]}
       >
         {task.room.is_urgent && <Text style={local.tileFlag}>URGENT</Text>}
+        {task.room.is_urgent && task.room.urgent_until && (
+          <Text style={local.tileUntil}>
+            {countdown(task.room.urgent_until).replace('needed ', '')}
+          </Text>
+        )}
         <Text style={[local.tileNumber, { color: tone.text }]}>
           {task.room.number}
         </Text>
@@ -604,6 +627,7 @@ function RoomDetail({
   onStart,
   onTake,
   onProblem,
+  onExtend,
   pullControl,
 }: {
   busy: boolean;
@@ -622,6 +646,7 @@ function RoomDetail({
   onStart: (code: string) => void;
   onTake: (kind: Kind, area: string) => void;
   onProblem: () => void;
+  onExtend: (minutes: number) => void;
   pullControl: React.ReactElement<React.ComponentProps<typeof RefreshControl>>;
 }) {
   const { gutter } = useLayout();
@@ -692,6 +717,20 @@ function RoomDetail({
           </View>
         </View>
 
+        {task.room.is_urgent &&
+          (task.room.urgent_note || task.room.urgent_until) && (
+            <View style={local.urgentBanner}>
+              <Text style={local.urgentTitle}>
+                URGENT
+                {task.room.urgent_until
+                  ? ` · ${countdown(task.room.urgent_until)}`
+                  : ''}
+              </Text>
+              {task.room.urgent_note && (
+                <Text style={local.urgentText}>{task.room.urgent_note}</Text>
+              )}
+            </View>
+          )}
         {task.send_back_note && task.status === 'assigned' && (
           <View style={local.sentBack}>
             <Text style={local.sentBackTitle}>Sent back</Text>
@@ -766,6 +805,19 @@ function RoomDetail({
         {task.status === 'cleaning' && (
           <>
             <CleaningTimer task={task} timeZone={timeZone} />
+            <View style={local.moreTime}>
+              <Text style={styles.label}>Need more time?</Text>
+              {[10, 15, 30].map(minutes => (
+                <Button
+                  key={minutes}
+                  title={`+${minutes} min`}
+                  onPress={() => onExtend(minutes)}
+                  busy={busy}
+                  small
+                  plain
+                />
+              ))}
+            </View>
             <Step
               number={1}
               title="After photos"
@@ -1136,6 +1188,28 @@ const local = StyleSheet.create({
   tileNumber: { fontSize: 24, fontWeight: '800' },
   tileText: { fontSize: 13, fontWeight: '700' },
   tileType: { color: colors.muted, fontSize: 11 },
+  moreTime: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  urgentBanner: {
+    backgroundColor: colors.errorSoft,
+    borderColor: colors.error,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    gap: 2,
+    padding: 12,
+  },
+  urgentTitle: { color: colors.error, fontSize: 14, fontWeight: '800' },
+  urgentText: { color: colors.ink, fontSize: 15 },
+  tileUntil: {
+    color: colors.error,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   split: { flex: 1, flexDirection: 'row' },
   tabs: {
     backgroundColor: colors.line,
@@ -1352,7 +1426,11 @@ function whatIsNew(
         }`,
       );
     } else if (task.room.is_urgent && !old.room.is_urgent) {
-      news.push(`Room ${task.room.number} is now URGENT`);
+      news.push(
+        `Room ${task.room.number} is now URGENT${
+          task.room.urgent_note ? `: ${task.room.urgent_note}` : ''
+        }`,
+      );
     } else if (old.status === 'inspection' && task.status === 'assigned') {
       news.push(
         `Room ${task.room.number} was sent back: ${task.send_back_note ?? ''}`,
@@ -1384,4 +1462,11 @@ function whatIsNew(
   }
 
   return news;
+}
+
+/** "needed in 12 min", or "needed now" once the time has passed. */
+function countdown(until: string): string {
+  const minutes = Math.round((new Date(until).getTime() - Date.now()) / 60000);
+
+  return minutes > 0 ? `needed in ${minutes} min` : 'needed now';
 }

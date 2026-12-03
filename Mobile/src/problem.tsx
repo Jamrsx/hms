@@ -19,6 +19,14 @@ import { Button, colors, Eyebrow, styles } from './ui';
 const MAX_PHOTOS = 3;
 const QUICK = ['Broken', 'Leaking', 'Not working', 'Stained', 'Missing'];
 
+/** Missing items stand out on the website: Front Office may need to charge or report them. */
+const KINDS = [
+  ['damaged', 'Damaged'],
+  ['missing', 'Missing item'],
+  ['repair', 'Needs repair'],
+  ['other', 'Other'],
+] as const;
+
 type Run = (action: () => Promise<string | void>) => Promise<void>;
 
 /** Report a problem in a room, with up to 3 photos. Front Office sees it on the website. */
@@ -37,10 +45,12 @@ export function ProblemSheet({
 }) {
   const insets = useSafeAreaInsets();
   const [description, setDescription] = useState('');
+  const [kind, setKind] = useState<(typeof KINDS)[number][0]>('damaged');
   const [photos, setPhotos] = useState<string[]>([]);
 
   const close = () => {
     setDescription('');
+    setKind('damaged');
     setPhotos([]);
     onClose();
   };
@@ -63,6 +73,7 @@ export function ProblemSheet({
       const form = new FormData();
       form.append('room_id', String(room.id));
       form.append('description', description.trim());
+      form.append('kind', kind);
       photos.forEach((uri, index) =>
         form.append('photos[]', {
           uri,
@@ -102,6 +113,24 @@ export function ProblemSheet({
               Describe what is wrong, for example a broken lamp or a leaking
               tap. Front Office and your supervisor will see it.
             </Text>
+            <Text style={styles.label}>Type of problem</Text>
+            <View style={local.kinds} accessibilityRole="radiogroup">
+              {KINDS.map(([value, label]) => (
+                <Pressable
+                  key={value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: kind === value }}
+                  onPress={() => setKind(value)}
+                  style={[local.kind, kind === value && local.kindOn]}
+                >
+                  <Text
+                    style={[local.kindText, kind === value && local.kindTextOn]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
             <View style={local.quick}>
               {QUICK.map(word => (
                 <Pressable
@@ -173,6 +202,19 @@ export function ProblemSheet({
 }
 
 const local = StyleSheet.create({
+  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  kind: {
+    backgroundColor: colors.ivory,
+    borderColor: colors.border,
+    borderRadius: 10,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 14,
+  },
+  kindOn: { backgroundColor: colors.walnut, borderColor: colors.walnut },
+  kindText: { color: colors.ink, fontSize: 14, fontWeight: '700' },
+  kindTextOn: { color: colors.ivory },
   page: { backgroundColor: colors.ground, flex: 1 },
   head: {
     alignItems: 'center',
