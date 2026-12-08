@@ -15,15 +15,24 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { fieldClass } from '@/lib/styles';
 
 type FloorRow = {
     id: number;
     name: string;
     sort_order: number;
     rooms_count: number;
+    housekeeper_id: number | null;
+    housekeeper: string | null;
 };
 
-export default function Floors({ floors }: { floors: FloorRow[] }) {
+export default function Floors({
+    floors,
+    housekeepers,
+}: {
+    floors: FloorRow[];
+    housekeepers: { id: number; name: string }[];
+}) {
     const [editing, setEditing] = useState<FloorRow | 'new' | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const floor = editing && editing !== 'new' ? editing : null;
@@ -70,6 +79,7 @@ export default function Floors({ floors }: { floors: FloorRow[] }) {
                             <th>Name</th>
                             <th>Order</th>
                             <th>Rooms</th>
+                            <th>Floor housekeeper</th>
                             <th>
                                 <span className="sr-only">Actions</span>
                             </th>
@@ -81,6 +91,13 @@ export default function Floors({ floors }: { floors: FloorRow[] }) {
                                 <td>{row.name}</td>
                                 <td>{row.sort_order}</td>
                                 <td>{row.rooms_count}</td>
+                                <td>
+                                    {row.housekeeper ?? (
+                                        <span className="text-muted-foreground">
+                                            Nobody
+                                        </span>
+                                    )}
+                                </td>
                                 <td>
                                     <div className="flex justify-end gap-2">
                                         <Button
@@ -158,6 +175,38 @@ export default function Floors({ floors }: { floors: FloorRow[] }) {
                                         required
                                     />
                                     <InputError message={errors.sort_order} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="housekeeper_id">
+                                        Floor housekeeper
+                                    </Label>
+                                    <select
+                                        id="housekeeper_id"
+                                        name="housekeeper_id"
+                                        defaultValue={
+                                            floor?.housekeeper_id ?? ''
+                                        }
+                                        className={fieldClass}
+                                    >
+                                        <option value="">Nobody</option>
+                                        {housekeepers.map((person) => (
+                                            <option
+                                                key={person.id}
+                                                value={person.id}
+                                            >
+                                                {person.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <p className="text-sm text-muted-foreground">
+                                        Gets this floor's make-up rooms every
+                                        morning at 8 AM and its rooms when they
+                                        check out. You can still assign any room
+                                        to anyone.
+                                    </p>
+                                    <InputError
+                                        message={errors.housekeeper_id}
+                                    />
                                 </div>
                                 <Button type="submit" disabled={processing}>
                                     Save

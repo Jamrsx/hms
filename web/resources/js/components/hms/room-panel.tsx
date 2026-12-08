@@ -203,10 +203,10 @@ export function AssignDialog({
                         </DialogTitle>
                         <DialogDescription>
                             {type === 'stay_over'
-                                ? 'Stay-over clean: the guest keeps the room.'
+                                ? 'Make-up: a light clean while the guest keeps the room.'
                                 : type === 'checkout'
                                   ? 'Checkout clean, then inspection.'
-                                  : 'Occupied rooms get a stay-over clean and the rest a checkout clean. Assign them separately.'}
+                                  : 'Occupied rooms get a make-up and the rest a checkout clean. Assign them separately.'}
                             {rooms.length > 1 && ` Rooms ${numbers}.`}
                         </DialogDescription>
                     </DialogHeader>
@@ -1172,7 +1172,7 @@ export function RoomPanel({
                             <Fact label="State">
                                 {ROOM_STATUS_META[detail.status].label}
                                 {task?.type === 'stay_over' &&
-                                    ` · stay-over ${task.status}`}
+                                    ` · make-up ${task.status}`}
                             </Fact>
                             {task && (
                                 <Fact label="Housekeeper">
@@ -1696,7 +1696,7 @@ function RoleActions({
                 onClick={() => openDialog('assign')}
             >
                 {task ? 'Reassign' : 'Assign'}
-                {detail.status === 'occupied' ? ' stay-over' : ''}
+                {detail.status === 'occupied' ? ' make-up' : ''}
             </Button>,
         );
     }

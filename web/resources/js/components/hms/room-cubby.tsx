@@ -90,8 +90,8 @@ export function proofLines(room: RoomCard, now: Date): [ProofLine, ProofLine] {
 
                 return [
                     {
-                        after: 'Stay-over late',
-                        spoken: ['Stay-over clean', housekeeper, due, eta.late]
+                        after: 'Make-up late',
+                        spoken: ['Make-up', housekeeper, due, eta.late]
                             .filter(Boolean)
                             .join(', '),
                     },
@@ -105,7 +105,7 @@ export function proofLines(room: RoomCard, now: Date): [ProofLine, ProofLine] {
                 return [{ after: 'Key out' }, whoWhen];
             }
 
-            const stayOver = { before: 'Stay-over · ', name: housekeeper };
+            const stayOver = { before: 'Make-up · ', name: housekeeper };
 
             // The room stays Occupied, so a stay-over clean is "done", never "ready".
             return eta

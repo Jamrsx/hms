@@ -162,7 +162,7 @@ class RoomBoardTest extends TestCase
                     ->where('selectedRoom.openTask.housekeeper.name', 'Ana Reyes')
                     ->has('selectedRoom.openProblems', 1)
                     ->where('selectedRoom.openProblems.0.description', 'Broken lamp')
-                    ->where('selectedRoom.openProblems.0.photos.0.url', fn (string $url) => str_ends_with($url, 'lamp.jpg'))
+                    ->where('selectedRoom.openProblems.0.photos.0.url', fn (string $url) => str_starts_with($url, '/problem-photos/'))
                     ->where('selectedRoom.openRequests.0.message', 'Extra towels')
                     ->where('selectedRoom.can.approve', true)
                     ->where('selectedRoom.can.sendBack', true)

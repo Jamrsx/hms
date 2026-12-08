@@ -8,6 +8,7 @@ use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\InspectionController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProblemPhotoController;
 use App\Http\Controllers\ProblemReportController;
 use App\Http\Controllers\RoomActionController;
 use App\Http\Controllers\RoomBoardController;
@@ -35,6 +36,7 @@ Route::middleware(['auth', 'role:supervisor'])->get('team', [TeamBoardController
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('inspections', [InspectionController::class, 'index'])->name('inspections.index');
 
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('cleaning-photos/{photo}', CleaningPhotoController::class)->name('cleaning-photos.show');
+Route::middleware(['auth', 'role:front_office,supervisor'])->get('problem-photos/{photo}', ProblemPhotoController::class)->name('problem-photos.show');
 
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('records', [StatusRecordController::class, 'index'])->name('records.index');
 Route::middleware(['auth', 'role:front_office,supervisor'])->get('records/export', [StatusRecordController::class, 'export'])->name('records.export');
@@ -113,6 +115,7 @@ Route::middleware(['auth', 'role:front_office,supervisor'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::post('{staffRequest}/confirm', 'confirm')->name('confirm');
+        Route::post('{staffRequest}/decline', 'decline')->name('decline');
         Route::post('{staffRequest}/complete', 'complete')->name('complete');
     });
 });

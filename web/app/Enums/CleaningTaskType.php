@@ -11,7 +11,7 @@ enum CleaningTaskType: string
     {
         return match ($this) {
             self::Checkout => 'Checkout',
-            self::StayOver => 'Stay-over',
+            self::StayOver => 'Make-up',
         };
     }
 }

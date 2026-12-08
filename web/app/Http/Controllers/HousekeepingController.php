@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\User;
 use App\Support\HousekeeperRows;
 use App\Support\InspectionQueue;
+use App\Support\MakeupToday;
 use App\Support\RoomCards;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,7 +21,7 @@ use Inertia\Response;
 class HousekeepingController extends Controller
 {
     /** Props the screen refreshes on every poll. */
-    public const PROPS = ['workers', 'inspections', 'unassigned', 'assignableHousekeepers'];
+    public const PROPS = ['workers', 'inspections', 'unassigned', 'assignableHousekeepers', 'makeup'];
 
     public function __construct(private AssignmentRules $rules, private HousekeeperRows $rows, private InspectionQueue $queue) {}
 
@@ -41,6 +42,7 @@ class HousekeepingController extends Controller
                 ->values(),
             'workers' => fn () => $this->workers(),
             'inspections' => fn () => $this->queue->rooms(),
+            'makeup' => fn () => MakeupToday::rows(),
         ]);
     }
 

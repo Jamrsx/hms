@@ -83,7 +83,7 @@ class CleaningTaskController extends Controller
 
         return $this->backWithSuccess($task->type === CleaningTaskType::Checkout
             ? "Room {$task->room->number} approved. It is now Ready."
-            : "Stay-over clean approved for room {$task->room->number}.");
+            : "Make-up approved for room {$task->room->number}.");
     }
 
     public function sendBack(SendBackRequest $request, CleaningTask $task): RedirectResponse

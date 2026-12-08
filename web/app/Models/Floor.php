@@ -6,14 +6,16 @@ use Database\Factories\FloorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
  * @property string $name
  * @property int $sort_order
+ * @property int|null $housekeeper_id The housekeeper who looks after this floor's rooms
  */
-#[Fillable(['name', 'sort_order'])]
+#[Fillable(['name', 'sort_order', 'housekeeper_id'])]
 class Floor extends Model
 {
     /** @use HasFactory<FloorFactory> */
@@ -39,6 +41,14 @@ class Floor extends Model
         preg_match('/\d+/', $name, $matches);
 
         return self::create(['name' => $name, 'sort_order' => min((int) ($matches[0] ?? 0), 1000)]);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function housekeeper(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'housekeeper_id');
     }
 
     /**

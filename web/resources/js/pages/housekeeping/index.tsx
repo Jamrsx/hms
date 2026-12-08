@@ -1,4 +1,5 @@
 import { Head, Link, usePage, usePoll } from '@inertiajs/react';
+import { MakeupList, type MakeupRow } from '@/components/hms/makeup-list';
 import { useEffect, useState } from 'react';
 import { CurrentRoom } from '@/components/hms/current-room';
 import { AssignDialog } from '@/components/hms/room-panel';
@@ -30,6 +31,7 @@ type Props = {
     inspections: RoomCard[];
     unassigned: RoomCard[];
     assignableHousekeepers: HousekeeperOption[];
+    makeup: MakeupRow[];
 };
 
 /** Props the screen polls and reloads after an assignment. */
@@ -38,6 +40,7 @@ const POLLED = [
     'inspections',
     'unassigned',
     'assignableHousekeepers',
+    'makeup',
 ] as const;
 
 export default function HousekeepingIndex({
@@ -45,6 +48,7 @@ export default function HousekeepingIndex({
     inspections,
     unassigned,
     assignableHousekeepers,
+    makeup,
 }: Props) {
     const { errors } = usePage().props as {
         errors: Record<string, string | undefined>;
@@ -219,6 +223,8 @@ export default function HousekeepingIndex({
                         </>
                     )}
                 </section>
+
+                <MakeupList rows={makeup} />
 
                 <section aria-labelledby="inspections-heading">
                     <h2

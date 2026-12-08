@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Cleaning photos are only kept for 30 days. Needs the Hostinger cron job that runs schedule:run.
 Schedule::command('hms:prune-cleaning-photos')->dailyAt('03:00');
+
+// Every morning each occupied room gets a make-up, assigned to its floor's housekeeper (hotel time).
+Schedule::command('hms:daily-makeup')->dailyAt('08:00');

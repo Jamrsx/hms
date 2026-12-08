@@ -118,7 +118,7 @@ class ActionFeedbackTest extends TestCase
             'tasks.finish' => [fn (self $t) => $t->onTask('finish', RoomStatus::Cleaning, CleaningTaskStatus::Cleaning), 'Cleaning finished in room 101. It is waiting for inspection.'],
             'tasks.refuse' => [fn (self $t) => $t->onTask('refuse', RoomStatus::Occupied, CleaningTaskStatus::Assigned, [], CleaningTaskType::StayOver), 'Refused / DND recorded for room 101.'],
             'tasks.approve' => [fn (self $t) => $t->onTask('approve', RoomStatus::Inspection, CleaningTaskStatus::Inspection), 'Room 101 approved. It is now Ready.'],
-            'tasks.approve (stay-over)' => [fn (self $t) => $t->onTask('approve', RoomStatus::Occupied, CleaningTaskStatus::Inspection, [], CleaningTaskType::StayOver), 'Stay-over clean approved for room 101.'],
+            'tasks.approve (stay-over)' => [fn (self $t) => $t->onTask('approve', RoomStatus::Occupied, CleaningTaskStatus::Inspection, [], CleaningTaskType::StayOver), 'Make-up approved for room 101.'],
             'tasks.send-back' => [fn (self $t) => $t->onTask('send-back', RoomStatus::Inspection, CleaningTaskStatus::Inspection, ['note' => 'Redo the bathroom']), 'Room 101 sent back to Ana Reyes.'],
 
             'problems.store' => [fn (self $t) => $t->actingAs($t->fo)->post(route('problems.store'), [
@@ -131,6 +131,7 @@ class ActionFeedbackTest extends TestCase
 
             'requests.store' => [fn (self $t) => $t->actingAs($t->fo)->post(route('requests.store'), ['to_side' => 'housekeeping', 'message' => 'Towels please']), 'Request sent to Housekeeping.'],
             'requests.confirm' => [fn (self $t) => $t->actingAs($t->supervisor)->post(route('requests.confirm', StaffRequest::factory()->create())), 'Request confirmed.'],
+            'requests.decline' => [fn (self $t) => $t->actingAs($t->supervisor)->post(route('requests.decline', StaffRequest::factory()->create()), ['reply' => 'None left']), 'Request declined.'],
             'requests.complete' => [fn (self $t) => $t->actingAs($t->supervisor)->post(route('requests.complete', StaffRequest::factory()->confirmed($t->supervisor)->create())), 'Request completed.'],
 
             'shifts.time-in' => [fn (self $t) => $t->actingAs($t->supervisor)->post(route('shifts.time-in'), ['user_id' => $t->housekeeper->id]), 'Ana Reyes timed in.'],

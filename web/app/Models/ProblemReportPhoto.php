@@ -39,6 +39,6 @@ class ProblemReportPhoto extends Model
      */
     public function url(): string
     {
-        return '/storage/'.$this->path;
+        return route('problem-photos.show', $this, absolute: false);
     }
 }

@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $to_user_id
  * @property int|null $room_id
  * @property string $message
+ * @property string|null $reply The answer: a note with the confirmation, or why it was declined
  * @property StaffRequestStatus $status
  * @property int|null $confirmed_by
  * @property Carbon|null $confirmed_at

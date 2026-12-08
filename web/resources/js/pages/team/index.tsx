@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { MakeupList, type MakeupRow } from '@/components/hms/makeup-list';
 import { useEffect, useState } from 'react';
 import { CurrentRoom } from '@/components/hms/current-room';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -15,9 +16,10 @@ type Props = {
     me: { onShift: boolean; since: string | null };
     team: TeamRow[];
     covering: TeamRow[];
+    makeup: MakeupRow[];
 };
 
-const POLLED = ['me', 'team', 'covering'] as const;
+const POLLED = ['me', 'team', 'covering', 'makeup'] as const;
 
 function WorkerList({
     rows,
@@ -142,7 +144,7 @@ function WorkerList({
     );
 }
 
-export default function TeamIndex({ me, team, covering }: Props) {
+export default function TeamIndex({ me, team, covering, makeup }: Props) {
     const { errors } = usePage().props as {
         errors: Record<string, string | undefined>;
     };
@@ -240,6 +242,10 @@ export default function TeamIndex({ me, team, covering }: Props) {
                         )}
                     </section>
                 )}
+
+                <div className="mt-8">
+                    <MakeupList rows={makeup} />
+                </div>
             </div>
         </>
     );

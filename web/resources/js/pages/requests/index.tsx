@@ -24,7 +24,8 @@ type RequestItem = {
     to_user: string | null;
     room: string | null;
     message: string;
-    status: 'open' | 'confirmed' | 'done';
+    reply: string | null;
+    status: 'open' | 'confirmed' | 'done' | 'declined';
     created_at: string;
     confirmed_by: string | null;
     confirmed_at: string | null;
@@ -48,6 +49,7 @@ const statusLabels: Record<string, string> = {
     open: 'Open',
     confirmed: 'Confirmed',
     done: 'Done',
+    declined: 'Declined',
 };
 
 const formatTime = (value: string | null) =>
@@ -306,6 +308,7 @@ export default function RequestsIndex({
                         <option value="open">Open</option>
                         <option value="confirmed">Confirmed</option>
                         <option value="done">Done</option>
+                        <option value="declined">Declined</option>
                     </select>
                 </div>
 
@@ -335,24 +338,26 @@ export default function RequestsIndex({
                             <p className="mb-2 text-sm text-muted-foreground">
                                 Sent {formatTime(item.created_at)}
                                 {item.confirmed_by &&
-                                    `, confirmed by ${item.confirmed_by} on ${formatTime(item.confirmed_at)}`}
+                                    `, ${item.status === 'declined' ? 'declined' : 'confirmed'} by ${item.confirmed_by} on ${formatTime(item.confirmed_at)}`}
                                 {item.done_by &&
                                     `, done by ${item.done_by} on ${formatTime(item.done_at)}`}
                             </p>
-                            {item.can_confirm && (
-                                <Button
-                                    className="mr-2"
-                                    onClick={() =>
-                                        act(
-                                            StaffRequestController.confirm.url(
-                                                item.id,
-                                            ),
-                                        )
-                                    }
+                            {item.reply && (
+                                <p
+                                    className={cn(
+                                        'mb-2 rounded-md px-3 py-2 text-sm',
+                                        item.status === 'declined'
+                                            ? 'bg-hms-urgent/10 text-hms-urgent'
+                                            : 'bg-hms-ready/10 text-hms-ready',
+                                    )}
                                 >
-                                    Confirm
-                                </Button>
+                                    {item.status === 'declined'
+                                        ? 'Declined: '
+                                        : 'Reply: '}
+                                    {item.reply}
+                                </p>
                             )}
+                            {item.can_confirm && <Answer id={item.id} />}
                             {item.can_complete && (
                                 <Button
                                     variant="outline"
@@ -379,5 +384,72 @@ export default function RequestsIndex({
                 <PageLinks pages={requests} />
             </Page>
         </>
+    );
+}
+
+/**
+ * Confirm with an optional reply ("OK, please pick up at Front Office") or decline with a reason.
+ * The sender sees the answer on their tablet.
+ */
+function Answer({ id }: { id: number }) {
+    const [reply, setReply] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const send = (decline: boolean) => {
+        if (decline && reply.trim() === '') {
+            setError('Say why you decline it.');
+
+            return;
+        }
+
+        setError(null);
+        router.post(
+            decline
+                ? StaffRequestController.decline.url(id)
+                : StaffRequestController.confirm.url(id),
+            { reply: reply.trim() || null },
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+                onError: (errors) =>
+                    setError(Object.values(errors).join(' ') || null),
+            },
+        );
+    };
+
+    return (
+        <div className="mb-2 grid gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+                <input
+                    value={reply}
+                    onChange={(event) => {
+                        setReply(event.target.value);
+                        setError(null);
+                    }}
+                    maxLength={500}
+                    placeholder="Reply (optional), e.g. OK, please pick up at Front Office"
+                    aria-label="Reply to this request"
+                    className={cn(fieldClass, 'min-w-64 flex-1')}
+                />
+                <Button disabled={busy} onClick={() => send(false)}>
+                    Confirm
+                </Button>
+                <Button
+                    variant="outline"
+                    disabled={busy}
+                    className="border-hms-urgent text-hms-urgent hover:bg-hms-urgent hover:text-white"
+                    onClick={() => send(true)}
+                >
+                    Decline
+                </Button>
+            </div>
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 }

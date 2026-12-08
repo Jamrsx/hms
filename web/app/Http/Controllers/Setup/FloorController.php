@@ -7,6 +7,7 @@ use App\Http\Requests\Setup\StoreFloorRequest;
 use App\Http\Requests\Setup\UpdateFloorRequest;
 use App\Models\Floor;
 use App\Models\Room;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -19,7 +20,16 @@ class FloorController extends Controller
         Gate::authorize('manageSetup', Room::class);
 
         return Inertia::render('setup/floors', [
-            'floors' => Floor::query()->withCount('rooms')->orderBy('sort_order')->orderBy('name')->get(),
+            'floors' => Floor::query()->withCount('rooms')->with('housekeeper:id,name')->orderBy('sort_order')->orderBy('name')->get()
+                ->map(fn (Floor $floor) => [
+                    'id' => $floor->id,
+                    'name' => $floor->name,
+                    'sort_order' => $floor->sort_order,
+                    'rooms_count' => $floor->rooms_count,
+                    'housekeeper_id' => $floor->housekeeper_id,
+                    'housekeeper' => $floor->housekeeper?->name,
+                ]),
+            'housekeepers' => User::query()->where('role', 'housekeeper')->where('is_active', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 

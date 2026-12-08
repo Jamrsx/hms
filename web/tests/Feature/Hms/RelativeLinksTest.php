@@ -53,12 +53,12 @@ class RelativeLinksTest extends TestCase
 
         $this->actingAs($this->fo)
             ->get(self::OPENED_AT.'/problems')
-            ->assertInertia(fn (Assert $page) => $page->where('reports.data.0.photos.0.url', "/storage/{$path}"));
+            ->assertInertia(fn (Assert $page) => $page->where('reports.data.0.photos.0.url', "/problem-photos/{$report->photos()->value('id')}"));
 
         $this->actingAs($this->fo)
             ->get(self::OPENED_AT."/rooms?room={$report->room_id}")
             ->assertInertia(fn (Assert $page) => $page->reloadOnly('selectedRoom', fn (Assert $reload) => $reload
-                ->where('selectedRoom.openProblems.0.photos.0.url', "/storage/{$path}")));
+                ->where('selectedRoom.openProblems.0.photos.0.url', "/problem-photos/{$report->photos()->value('id')}")));
     }
 
     public function test_every_notification_class_stores_a_root_relative_url(): void

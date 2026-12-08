@@ -7,6 +7,7 @@ enum StaffRequestStatus: string
     case Open = 'open';
     case Confirmed = 'confirmed';
     case Done = 'done';
+    case Declined = 'declined';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum StaffRequestStatus: string
             self::Open => 'Open',
             self::Confirmed => 'Confirmed',
             self::Done => 'Done',
+            self::Declined => 'Declined',
         };
     }
 }

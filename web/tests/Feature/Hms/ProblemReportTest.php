@@ -328,7 +328,7 @@ class ProblemReportTest extends TestCase
                 ->component('problems/index')
                 ->has('reports.data', 3)
                 ->where('reports.data', fn ($rows) => collect($rows)->firstWhere('id', $open->id)['photos'][0]['url']
-                    === "/storage/problem-reports/{$open->id}/x.jpg"));
+                    === "/problem-photos/{$open->photos()->value('id')}"));
 
         $this->actingAs($this->fo)->get(route('problems.index', ['status' => 'resolved']))
             ->assertInertia(fn ($page) => $page->has('reports.data', 1)->where('reports.data.0.id', $resolved->id));

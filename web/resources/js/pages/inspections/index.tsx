@@ -258,7 +258,7 @@ function ReviewCard({
                 <StatusFob status={room.status} urgent={room.isUrgent} />
                 {room.taskType === 'stay_over' && (
                     <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">
-                        Stay-over clean
+                        Make-up
                     </span>
                 )}
                 {review.sentBackBefore && (

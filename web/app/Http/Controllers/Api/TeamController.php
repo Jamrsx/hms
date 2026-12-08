@@ -133,6 +133,7 @@ class TeamController extends Controller
                 'id' => $item->id,
                 'incoming' => $item->to_user_id === $user->id,
                 'message' => $item->message,
+                'reply' => $item->reply,
                 'room' => $item->room?->number,
                 'status' => $item->status->value,
                 'from' => $item->sender->name,

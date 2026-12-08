@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\User;
 use App\Support\HousekeeperRows;
+use App\Support\MakeupToday;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,6 +33,7 @@ class TeamBoardController extends Controller
                 'since' => $user->currentShift()->first()?->timed_in_at->toIso8601String(),
             ],
             'team' => fn () => $this->rowsFor($this->housekeepers()->where('supervisor_id', $user->id), canTime: true),
+            'makeup' => fn () => MakeupToday::rows($user),
             'covering' => fn () => $user->isOnShift()
                 ? $this->rowsFor($this->housekeepers()
                     ->where('supervisor_id', '!=', $user->id)

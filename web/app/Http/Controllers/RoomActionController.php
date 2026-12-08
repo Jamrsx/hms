@@ -42,7 +42,16 @@ class RoomActionController extends Controller
         Gate::authorize('checkOut', Room::class);
         $this->ensureCurrent($room, $this->expectedStatus($request));
 
-        $this->workflow->checkOut($room, $request->user());
+        $room = $this->workflow->checkOut($room, $request->user());
+
+        // The floor's housekeeper gets the room straight away; Front Office can still reassign it.
+        $housekeeper = $room->floor()->first()?->housekeeper;
+
+        if ($housekeeper !== null && $housekeeper->is_active) {
+            $this->workflow->assign($room, $housekeeper, $request->user());
+
+            return $this->backWithSuccess("Room {$room->number} checked out and assigned to {$housekeeper->name}.");
+        }
 
         return $this->backWithSuccess("Room {$room->number} checked out. It is now Dirty.");
     }

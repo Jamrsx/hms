@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\StaffRequestStatus;
 use App\Models\StaffRequest;
 use App\Support\LocalUrl;
 use Illuminate\Notifications\Notification;
@@ -29,8 +30,10 @@ class StaffRequestConfirmed extends Notification
     {
         return [
             'kind' => 'staff_request_confirmed',
-            'title' => "{$this->confirmerName} confirmed your request",
-            'body' => Str::limit($this->request->message, 140),
+            'title' => $this->request->status === StaffRequestStatus::Declined
+                ? "{$this->confirmerName} declined your request"
+                : "{$this->confirmerName} confirmed your request",
+            'body' => Str::limit($this->request->reply ?? $this->request->message, 140),
             'room_number' => $this->request->room?->number,
             'url' => LocalUrl::route('requests.index', ['tab' => 'sent']),
         ];

@@ -66,6 +66,7 @@ class StaffRequestController extends Controller
                 'to_user' => $item->recipient?->name,
                 'room' => $item->room?->number,
                 'message' => $item->message,
+                'reply' => $item->reply,
                 'status' => $item->status->value,
                 'created_at' => $item->created_at->toIso8601String(),
                 'confirmed_by' => $item->confirmer?->name,
@@ -121,9 +122,22 @@ class StaffRequestController extends Controller
     {
         Gate::authorize('confirm', $staffRequest);
 
-        $confirm->handle($staffRequest, $request->user());
+        $validated = $request->validate(['reply' => ['nullable', 'string', 'max:500']]);
+
+        $confirm->handle($staffRequest, $request->user(), $validated['reply'] ?? null);
 
         return $this->backWithSuccess('Request confirmed.');
+    }
+
+    public function decline(Request $request, StaffRequest $staffRequest, ConfirmStaffRequest $confirm): RedirectResponse
+    {
+        Gate::authorize('confirm', $staffRequest);
+
+        $validated = $request->validate(['reply' => ['required', 'string', 'max:500']], ['reply.required' => 'Say why the request is declined.']);
+
+        $confirm->handle($staffRequest, $request->user(), $validated['reply'], decline: true);
+
+        return $this->backWithSuccess('Request declined.');
     }
 
     public function complete(Request $request, StaffRequest $staffRequest, CompleteStaffRequest $complete): RedirectResponse
