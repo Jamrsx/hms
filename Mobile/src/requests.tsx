@@ -11,10 +11,11 @@ export type StaffRequest = {
   incoming: boolean;
   message: string;
   room: string | null;
-  status: 'open' | 'confirmed' | 'done';
+  status: 'open' | 'confirmed' | 'declined' | 'done';
   from: string;
   to: string;
   confirmed_by: string | null;
+  reply: string | null;
   created_at: string | null;
   can_confirm: boolean;
   can_complete: boolean;
@@ -25,6 +26,7 @@ type Run = (action: () => Promise<string | void>) => Promise<void>;
 const STATUS: Record<StaffRequest['status'], { label: string; tone: Tone }> = {
   open: { label: 'WAITING', tone: 'brass' },
   confirmed: { label: 'CONFIRMED', tone: 'cleaning' },
+  declined: { label: 'DECLINED', tone: 'error' },
   done: { label: 'DONE', tone: 'ready' },
 };
 
@@ -250,9 +252,22 @@ function RequestCard({
       <Text style={styles.body}>
         {item.incoming ? `From ${item.from}` : `To ${item.to}`}
         {item.confirmed_by && item.status !== 'open'
-          ? ` · Confirmed by ${item.confirmed_by}`
+          ? ` · ${item.status === 'declined' ? 'Declined' : 'Confirmed'} by ${
+              item.confirmed_by
+            }`
           : ''}
       </Text>
+      {item.reply ? (
+        <Text
+          style={[
+            local.reply,
+            item.status === 'declined' && local.replyDeclined,
+          ]}
+        >
+          {item.status === 'declined' ? 'Reason: ' : 'Reply: '}
+          {item.reply}
+        </Text>
+      ) : null}
       {children && <View style={local.actions}>{children}</View>}
     </View>
   );
@@ -272,6 +287,15 @@ const local = StyleSheet.create({
   cardTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
   time: { color: colors.faint, flex: 1, fontSize: 13, textAlign: 'right' },
   cardMessage: { color: colors.ink, fontSize: 17, fontWeight: '600' },
+  reply: {
+    backgroundColor: colors.ground,
+    borderRadius: 10,
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '600',
+    padding: 10,
+  },
+  replyDeclined: { backgroundColor: colors.errorSoft, color: colors.error },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   segment: {
     backgroundColor: colors.ground,

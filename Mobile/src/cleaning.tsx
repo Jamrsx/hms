@@ -290,8 +290,8 @@ export function Rooms({
 
   const refuse = (task: Task) =>
     Alert.alert(
-      `Room ${task.room.number}: Do Not Disturb?`,
-      'Use this when the guest has a Do Not Disturb sign or refuses cleaning.',
+      `Room ${task.room.number}: guest declined?`,
+      'Use this when the guest declines the make-up or has a Do Not Disturb sign.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -603,7 +603,7 @@ function RoomTile({
           {label}
         </Text>
         <Text numberOfLines={1} style={local.tileType}>
-          {task.type === 'stay_over' ? 'Stay-over' : 'Checkout'}
+          {task.type === 'stay_over' ? 'Make-up' : 'Checkout'}
         </Text>
       </Pressable>
     </View>
@@ -866,7 +866,7 @@ function RoomDetail({
           />
           {task.type === 'stay_over' && task.status !== 'inspection' && (
             <Button
-              title="Do Not Disturb / refused"
+              title="Guest declined"
               onPress={onRefuse}
               busy={busy}
               small
@@ -1453,10 +1453,25 @@ function whatIsNew(
       old &&
       !item.incoming &&
       old.status === 'open' &&
+      item.status === 'declined'
+    ) {
+      news.push(
+        `${item.confirmed_by ?? 'Someone'} declined your request: ${
+          item.reply ?? item.message
+        }`,
+      );
+    } else if (
+      old &&
+      !item.incoming &&
+      old.status === 'open' &&
       item.status === 'confirmed'
     ) {
       news.push(
-        `${item.confirmed_by ?? 'Someone'} got your request: ${item.message}`,
+        item.reply
+          ? `${item.confirmed_by ?? 'Someone'} replied: ${item.reply}`
+          : `${item.confirmed_by ?? 'Someone'} got your request: ${
+              item.message
+            }`,
       );
     }
   }
