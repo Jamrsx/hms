@@ -20,9 +20,9 @@ import {
   Tag,
 } from './ui';
 
-type State = { owner: boolean; on: boolean; locked: boolean; home: boolean };
+type State = { on: boolean };
 
-type Step = null | 'exit' | 'remove' | 'change';
+type Step = null | 'exit' | 'change';
 
 /** "ok" stays as is; a refusal becomes a sentence the person can act on. */
 function refusal(result: string): string | null {
@@ -111,9 +111,11 @@ export function KioskSettings({
     act(async () => {
       const result = await HmsDevice.startKiosk();
 
-      return result === 'locked'
-        ? 'Kiosk mode is on. Only this app can be used.'
-        : 'Test kiosk: choose "HMS Test" as the Home app, then tap Always.';
+      setTimeout(refresh, 1500);
+
+      return result === 'pinned'
+        ? 'Tap Got it on the Android prompt to pin the app.'
+        : 'The app could not be pinned.';
     });
 
   const confirm = () =>
@@ -131,8 +133,6 @@ export function KioskSettings({
       const result =
         step === 'exit'
           ? await HmsDevice.exitKiosk(password)
-          : step === 'remove'
-          ? await HmsDevice.removeKiosk(password)
           : await HmsDevice.changeKioskPassword(password, next);
       const problem = refusal(result);
 
@@ -142,9 +142,7 @@ export function KioskSettings({
 
       const done =
         step === 'exit'
-          ? 'Kiosk mode is off until someone taps Start kiosk.'
-          : step === 'remove'
-          ? 'Kiosk mode is removed from this device.'
+          ? 'The app is unpinned until someone pins it again.'
           : 'Kiosk password changed on this device.';
       reset();
 
@@ -153,14 +151,9 @@ export function KioskSettings({
 
   const mode = !state
     ? null
-    : state.locked
-    ? { text: 'KIOSK ON', tone: 'ready' as const }
     : state.on
-    ? {
-        text: state.owner ? 'KIOSK PAUSED' : 'TEST KIOSK',
-        tone: 'brass' as const,
-      }
-    : { text: 'KIOSK OFF', tone: 'neutral' as const };
+    ? { text: 'PINNED', tone: 'ready' as const }
+    : { text: 'NOT PINNED', tone: 'neutral' as const };
 
   return (
     <Modal animationType="slide" onRequestClose={close} visible={open}>
@@ -191,16 +184,15 @@ export function KioskSettings({
                   {mode && <Tag text={mode.text} tone={mode.tone} />}
                 </View>
                 <Text style={styles.body}>
-                  {state?.owner
-                    ? 'Full kiosk is available: when it is on, nobody can leave this app, open Settings, restart into Safe Mode or reset the device without the kiosk password.'
-                    : 'Test kiosk only: this device is not set up as a kiosk device, so the app can only be made the Home screen. Leaving the app is still possible.'}
+                  Pinning keeps this app on the screen. Unpinning it here needs
+                  the kiosk password and works without internet.
                 </Text>
                 {!state?.on && (
-                  <Button title="Start kiosk" onPress={start} busy={busy} />
+                  <Button title="Pin app" onPress={start} busy={busy} />
                 )}
                 {state?.on && step === null && (
                   <Button
-                    title="Exit kiosk"
+                    title="Unpin app"
                     onPress={() => setStep('exit')}
                     busy={busy}
                     plain
@@ -213,8 +205,8 @@ export function KioskSettings({
               <Card>
                 <Text style={styles.subtitle}>Kiosk password</Text>
                 <Text style={styles.body}>
-                  Needed to exit or remove kiosk mode. It starts as "password":
-                  change it before using the device.
+                  Needed to unpin the app. It starts as "password": change it
+                  before using the device.
                 </Text>
                 <Button
                   title="Change kiosk password"
@@ -228,18 +220,12 @@ export function KioskSettings({
             {step !== null && (
               <Card>
                 <Text style={styles.subtitle}>
-                  {step === 'exit'
-                    ? 'Exit kiosk'
-                    : step === 'remove'
-                    ? 'Remove kiosk from this device'
-                    : 'Change kiosk password'}
+                  {step === 'exit' ? 'Unpin app' : 'Change kiosk password'}
                 </Text>
                 <Field
                   label={
                     step === 'change'
                       ? 'Current kiosk password'
-                      : step === 'remove'
-                      ? 'Administrator password'
                       : 'Kiosk password'
                   }
                   password
@@ -268,26 +254,8 @@ export function KioskSettings({
                   onPress={confirm}
                   busy={busy}
                   disabled={!password}
-                  variant={step === 'remove' ? 'danger' : 'primary'}
                 />
                 <Button title="Cancel" onPress={reset} variant="ghost" />
-              </Card>
-            )}
-
-            {step === null && state?.owner && (
-              <Card>
-                <Text style={styles.subtitle}>Remove kiosk</Text>
-                <Text style={styles.body}>
-                  For IT only: gives the device back to normal use, so the app
-                  can be uninstalled. Needs the administrator password, not the
-                  kiosk password. Setting it up again needs a computer.
-                </Text>
-                <Button
-                  title="Remove kiosk"
-                  onPress={() => setStep('remove')}
-                  busy={busy}
-                  variant="ghost"
-                />
               </Card>
             )}
           </ScrollView>

@@ -74,12 +74,14 @@ export default function App() {
       .then(result => {
         setNotice({
           text:
-            result === 'locked'
-              ? 'Kiosk mode is on. Only this app can be used.'
-              : 'Test kiosk: choose "HMS Test" as the Home app, then tap Always.',
+            result === 'pinned'
+              ? 'Tap Got it on the Android prompt to pin the app. Unpinning needs the kiosk password.'
+              : 'The app could not be pinned.',
           error: false,
         });
-        refreshKiosk();
+        // Android's prompt answers a moment later.
+        setTimeout(refreshKiosk, 1500);
+        setTimeout(refreshKiosk, 5000);
       })
       .catch(error =>
         setNotice({ text: (error as Error).message, error: true }),

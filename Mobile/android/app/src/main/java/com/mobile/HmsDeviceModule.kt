@@ -293,9 +293,8 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
     promise.resolve(
         org.json.JSONObject()
             .put("owner", Kiosk.isDeviceOwner(context))
-            .put("on", Kiosk.isOn(context))
+            .put("on", activity != null && Kiosk.isLocked(activity))
             .put("locked", activity != null && Kiosk.isLocked(activity))
-            .put("home", Kiosk.isHomeApp(context))
             .toString())
   }
 
@@ -387,6 +386,8 @@ class HmsDeviceModule(private val context: ReactApplicationContext) : NativeHmsD
           return@execute
         }
 
+        // A pinned app can't open Android's installer, so unpin for the update; it pins again afterwards.
+        context.currentActivity?.let { activity -> activity.runOnUiThread { Kiosk.pauseForUpdate(activity) } }
         val apk = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
         context.startActivity(
             Intent(Intent.ACTION_VIEW)

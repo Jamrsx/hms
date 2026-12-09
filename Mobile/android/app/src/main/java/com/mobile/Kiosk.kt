@@ -52,9 +52,9 @@ class UpdateReceiver : BroadcastReceiver() {
 }
 
 /**
- * Full kiosk mode. With the app as device owner it uses Android's lock task mode: no home, back-to-launcher,
- * recent apps, status bar, Safe Mode or factory reset from Settings. Without device owner (a personal test
- * phone) it can only ask to be the Home app.
+ * Pin mode: Android screen pinning keeps this app on the screen. Leaving it in the app needs the kiosk password,
+ * which is checked on the device, so it works without internet. The app is no longer a device owner: earlier
+ * versions were, and that full kiosk could lock a tablet that lost Wi-Fi, so [dropOwner] undoes it once.
  */
 object Kiosk {
   const val ACTION_INSTALL_STATUS = "site.nexiodev.hms.INSTALL_STATUS"
@@ -70,12 +70,16 @@ object Kiosk {
   private const val MAX_TRIES = 5
   private const val LOCK_MS = 5 * 60 * 1000L
 
+  /** Set by the old full kiosk; cleared when the device owner is dropped. */
   private val RESTRICTIONS =
       listOf(
           UserManager.DISALLOW_SAFE_BOOT,
           UserManager.DISALLOW_FACTORY_RESET,
           UserManager.DISALLOW_ADD_USER,
       )
+
+  /** Pinning is asked for once per app start, so cancelling Android's pin prompt never loops. */
+  @Volatile private var askedThisStart = false
 
   private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -86,155 +90,91 @@ object Kiosk {
 
   fun isDeviceOwner(context: Context): Boolean = dpm(context).isDeviceOwnerApp(context.packageName)
 
+  /** Pin mode was turned on and not turned off with the password. */
   fun isOn(context: Context): Boolean = prefs(context).getBoolean(KEY_ON, false)
 
+  /** The app is pinned to the screen right now. */
   fun isLocked(activity: Activity): Boolean {
     val manager = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     return manager.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
   }
 
-  fun isHomeApp(context: Context): Boolean {
-    val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-    return context.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName ==
-        context.packageName
-  }
-
-  private fun homeAlias(context: Context) = ComponentName(context, "com.mobile.KioskHome")
-
-  /** Makes the app a Home screen (kiosk on) or an ordinary app again (kiosk off). */
-  private fun setHome(context: Context, on: Boolean) {
-    context.packageManager.setComponentEnabledSetting(
-        homeAlias(context),
-        if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-        PackageManager.DONT_KILL_APP,
-    )
-  }
-
-  /** Device owner: the app is the Home screen even after a restart. */
-  private fun pinHome(activity: Activity) {
-    setHome(activity, true)
-    val dpm = dpm(activity)
-    val admin = admin(activity)
-    dpm.clearPackagePersistentPreferredActivities(admin, activity.packageName)
-    dpm.addPersistentPreferredActivity(
-        admin,
-        IntentFilter(Intent.ACTION_MAIN).apply {
-          addCategory(Intent.CATEGORY_HOME)
-          addCategory(Intent.CATEGORY_DEFAULT)
-        },
-        homeAlias(activity),
-    )
-  }
-
-  /** Turns kiosk on. Returns "locked" (device owner) or "home" (test mode: the Home app chooser opened). */
+  /** Pins the app. Android asks the person to confirm with its own prompt. */
   fun start(activity: Activity): String {
     prefs(activity).edit().putBoolean(KEY_ON, true).apply()
-
-    if (!isDeviceOwner(activity)) {
-      setHome(activity, true)
-      if (!isHomeApp(activity)) {
-        activity.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-      }
-      return "home"
-    }
-
-    val dpm = dpm(activity)
-    val admin = admin(activity)
-    dpm.setLockTaskPackages(admin, arrayOf(activity.packageName))
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-      dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
-    }
-    RESTRICTIONS.forEach { dpm.addUserRestriction(admin, it) }
-    try {
-      dpm.setKeyguardDisabled(admin, true)
-    } catch (e: Exception) {
-      // A screen lock PIN is set; the tablet then asks for it after sleeping.
-    }
-    // After a restart the device opens straight into the app.
-    pinHome(activity)
-    activity.startLockTask()
-    immersive(activity, true)
-    return "locked"
-  }
-
-  /** Hides the bottom navigation bar while kiosk is on. A swipe shows it briefly, but its buttons do nothing. */
-  fun immersive(activity: Activity, on: Boolean) {
-    val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-    if (on) {
-      controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-      controller.hide(WindowInsetsCompat.Type.navigationBars())
-    } else {
-      controller.show(WindowInsetsCompat.Type.navigationBars())
-    }
+    askedThisStart = true
+    if (!isLocked(activity)) activity.startLockTask()
+    return "pinned"
   }
 
   /**
-   * Turns the screen off to save battery. A kiosk device has no lock screen, so the power button opens the
-   * app again straight away. Elsewhere the phone's own screen timeout takes over.
+   * Called when the app comes to the front. Drops the old device owner, then pins again once per app start
+   * (after a restart or an update) while pin mode is on.
    */
-  fun sleep(activity: Activity) {
-    activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    if (isOn(activity) && isDeviceOwner(activity)) {
-      try {
-        dpm(activity).lockNow()
-      } catch (e: Exception) {
-        // Without the lock-screen policy the screen still turns off after the system timeout.
-      }
-    }
-  }
-
-  /** Called when the app comes to the front: a kiosk device locks itself again. */
   fun resume(activity: Activity) {
-    if (!isOn(activity) || !isDeviceOwner(activity)) return
-    // Also repairs a device updated from a version where the app was always a Home screen.
-    pinHome(activity)
-    if (!isLocked(activity)) {
+    dropOwner(activity)
+    if (isOn(activity) && !isLocked(activity) && !askedThisStart) {
+      askedThisStart = true
       try {
         activity.startLockTask()
       } catch (e: Exception) {
-        // Lock task is not allowed yet; the next start fixes it.
+        // The pin button in the top bar can still pin it.
       }
     }
-    immersive(activity, true)
   }
 
-  /** Leaves kiosk for now (for Front Office or IT). It comes back with Start kiosk. */
+  /** Unpins for good (after the kiosk password). */
   fun exit(activity: Activity) {
     prefs(activity).edit().putBoolean(KEY_ON, false).commit()
-    if (isDeviceOwner(activity)) {
-      val dpm = dpm(activity)
-      val admin = admin(activity)
-      // Taking the app off the lock task list unlocks every window of it at once (the Home button can open
-      // a second one), and the Home button goes back to the normal launcher.
-      dpm.setLockTaskPackages(admin, arrayOf())
-      dpm.clearPackagePersistentPreferredActivities(admin, activity.packageName)
-      try {
-        dpm.setKeyguardDisabled(admin, false)
-      } catch (e: Exception) {
-        // Nothing to undo.
-      }
-    }
-    if (isLocked(activity)) {
-      activity.stopLockTask()
-    }
-    immersive(activity, false)
-    // The app stops being a Home screen, so the Home button and app switcher work normally again.
-    setHome(activity, false)
+    if (isLocked(activity)) activity.stopLockTask()
   }
 
-  /** Removes kiosk completely, so the device can be used normally and the app uninstalled. */
-  fun remove(activity: Activity) {
-    exit(activity)
+  /** Unpins for an update only: pin mode stays on and pins again when the updated app opens. */
+  fun pauseForUpdate(activity: Activity) {
+    if (isLocked(activity)) activity.stopLockTask()
+  }
+
+  /** Kept for the old Remove kiosk button: the same as unpinning now. */
+  fun remove(activity: Activity) = exit(activity)
+
+  /** Turns the screen off to save battery: the phone's own screen timeout takes over. */
+  fun sleep(activity: Activity) {
+    activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+  }
+
+  /**
+   * Undoes the old full kiosk: the Home screen switch, the blocked settings and the device owner itself, so the
+   * tablet is an ordinary Android device again and the app can be uninstalled like any other.
+   */
+  fun dropOwner(activity: Activity) {
+    val home = ComponentName(activity, "com.mobile.KioskHome")
+    val pm = activity.packageManager
+    if (pm.getComponentEnabledSetting(home) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+      pm.setComponentEnabledSetting(home, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+    }
     if (!isDeviceOwner(activity)) return
 
     val dpm = dpm(activity)
     val admin = admin(activity)
-    RESTRICTIONS.forEach { dpm.clearUserRestriction(admin, it) }
-    dpm.clearPackagePersistentPreferredActivities(admin, activity.packageName)
-    dpm.setLockTaskPackages(admin, arrayOf())
-    @Suppress("DEPRECATION") dpm.clearDeviceOwnerApp(activity.packageName)
+    try {
+      RESTRICTIONS.forEach { dpm.clearUserRestriction(admin, it) }
+      dpm.clearPackagePersistentPreferredActivities(admin, activity.packageName)
+      dpm.setKeyguardDisabled(admin, false)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+      }
+      // Ends the old lock task; pinning starts again right after in resume().
+      dpm.setLockTaskPackages(admin, arrayOf())
+      if (isLocked(activity)) activity.stopLockTask()
+    } catch (e: Exception) {
+      // Keep going: dropping the device owner matters most.
+    }
+    try {
+      @Suppress("DEPRECATION") dpm.clearDeviceOwnerApp(activity.packageName)
+    } catch (e: Exception) {
+      // Tried again the next time the app comes to the front.
+    }
   }
-
   // Password: stored as a salted PBKDF2 hash on this device only, so it works without internet.
 
   private fun hash(password: String, salt: ByteArray): String {

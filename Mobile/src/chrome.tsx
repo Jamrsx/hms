@@ -68,8 +68,8 @@ export function TopBar({
         <Pressable
           accessibilityLabel={
             kioskOn
-              ? 'Kiosk is on. Tap to exit kiosk'
-              : 'Kiosk is off. Tap to start kiosk'
+              ? 'App is pinned. Tap to unpin'
+              : 'App is not pinned. Tap to pin'
           }
           accessibilityRole="button"
           hitSlop={6}
@@ -89,7 +89,7 @@ export function TopBar({
           </View>
           {roomy && (
             <Text style={[styles.shiftText, styles.kioskText]}>
-              {kioskOn ? 'Kiosk on' : 'Kiosk off'}
+              {kioskOn ? 'Pinned' : 'Pin app'}
             </Text>
           )}
         </Pressable>

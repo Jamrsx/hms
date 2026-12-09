@@ -20,17 +20,10 @@ class MainActivity : ReactActivity() {
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
 
-  /** A kiosk device locks itself again whenever the app comes back to the front. */
+  /** Drops the old device owner and pins the app again after a restart or an update. */
   override fun onResume() {
     super.onResume()
     Kiosk.resume(this)
   }
 
-  /** The navigation bar comes back after the keyboard or a dialog; hide it again in kiosk. */
-  override fun onWindowFocusChanged(hasFocus: Boolean) {
-    super.onWindowFocusChanged(hasFocus)
-    if (hasFocus && Kiosk.isOn(this) && Kiosk.isDeviceOwner(this)) {
-      Kiosk.immersive(this, true)
-    }
-  }
 }
