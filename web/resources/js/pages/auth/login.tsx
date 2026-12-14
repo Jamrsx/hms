@@ -1,4 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
+import { Download } from 'lucide-react';
 import { AuthField } from '@/components/auth-field';
 import { AuthStatus } from '@/components/auth-status';
 import PasskeyVerify from '@/components/passkey-verify';
@@ -87,6 +88,13 @@ export default function Login({ status, canResetPassword }: Props) {
             )}
 
             <PasskeyVerify />
+
+            <Button asChild variant="outline" className="mt-4 w-full">
+                <a href="/download-app">
+                    <Download />
+                    Download App
+                </a>
+            </Button>
 
             <p className="mt-6 text-sm text-pretty text-muted-foreground">
                 No account? Your supervisor or Front Office creates it for you.
